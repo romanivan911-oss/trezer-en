@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Графический декриптор TREZER для Windows (.bin и .trezer)."""
+"""TREZER GUI Decryptor for Windows (.bin and .trezer)."""
 
 import io
 import os
@@ -25,9 +25,9 @@ EXP_MAGIC = b"TRZEXP01"
 
 def decrypt_trezer_export(blob: bytes, norm_phrase: bytes, out_dir: Path) -> list[str]:
     if AESGCM is None:
-        raise RuntimeError("Не установлена библиотека cryptography")
+        raise RuntimeError("The 'cryptography' package is not installed")
     if len(blob) < 8 + 16 + 12 + 16:
-        raise ValueError("Файл .trezer повреждён или слишком короткий")
+        raise ValueError("Corrupted or truncated .trezer file")
     salt = blob[8:24]
     iv = blob[24:36]
     ct = blob[36:]
@@ -36,7 +36,7 @@ def decrypt_trezer_export(blob: bytes, norm_phrase: bytes, out_dir: Path) -> lis
     try:
         zip_raw = AESGCM(bytes(key)).decrypt(iv, ct, None)
     except Exception as exc:
-        raise ValueError("Неверная контрольная фраза или повреждённый архив .trezer") from exc
+        raise ValueError("Invalid passphrase or corrupted .trezer archive") from exc
     finally:
         for i in range(len(key)):
             key[i] = 0
@@ -57,7 +57,7 @@ def decrypt_trezer_export(blob: bytes, norm_phrase: bytes, out_dir: Path) -> lis
 class TrezerDecryptorApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("TREZER — Декриптор контейнеров (.bin / .trezer)")
+        self.title("TREZER — Container Decryptor (.bin / .trezer)")
         self.geometry("660x540")
         self.configure(bg="#1A1D24")
         self.show_words = tk.BooleanVar(value=False)
@@ -72,21 +72,21 @@ class TrezerDecryptorApp(tk.Tk):
         bg = "#1A1D24"
         card = "#252932"
         accent = "#7C5CFF"
-        tk.Label(self, text="TREZER — Расшифровка контейнеров и выгрузок", font=("Segoe UI", 14, "bold"), bg=bg, fg=fg).pack(pady=(14, 8))
+        tk.Label(self, text="TREZER — Decrypt Containers & Archives", font=("Segoe UI", 14, "bold"), bg=bg, fg=fg).pack(pady=(14, 8))
 
         f1 = tk.Frame(self, bg=bg)
         f1.pack(fill="x", padx=18, pady=4)
-        tk.Label(f1, text="Файл (.bin или .trezer):", width=20, anchor="w", bg=bg, fg=fg).pack(side="left")
+        tk.Label(f1, text="File (.bin or .trezer):", width=20, anchor="w", bg=bg, fg=fg).pack(side="left")
         tk.Entry(f1, textvariable=self.vault_var, bg=card, fg=fg, insertbackground=fg, relief="flat").pack(side="left", fill="x", expand=True, ipady=4, padx=6)
-        tk.Button(f1, text="Выбрать…", command=self.pick_file, bg=card, fg=fg, relief="flat", padx=10).pack(side="left")
+        tk.Button(f1, text="Browse…", command=self.pick_file, bg=card, fg=fg, relief="flat", padx=10).pack(side="left")
 
         f2 = tk.Frame(self, bg=bg)
         f2.pack(fill="x", padx=18, pady=4)
-        tk.Label(f2, text="Папка сохранения:", width=20, anchor="w", bg=bg, fg=fg).pack(side="left")
+        tk.Label(f2, text="Output folder:", width=20, anchor="w", bg=bg, fg=fg).pack(side="left")
         tk.Entry(f2, textvariable=self.out_var, bg=card, fg=fg, insertbackground=fg, relief="flat").pack(side="left", fill="x", expand=True, ipady=4, padx=6)
-        tk.Button(f2, text="Папка…", command=self.pick_out, bg=card, fg=fg, relief="flat", padx=10).pack(side="left")
+        tk.Button(f2, text="Folder…", command=self.pick_out, bg=card, fg=fg, relief="flat", padx=10).pack(side="left")
 
-        tk.Label(self, text="Контрольная фраза (7 слов):", font=("Segoe UI", 10, "bold"), bg=bg, fg=fg).pack(anchor="w", padx=18, pady=(10, 4))
+        tk.Label(self, text="Passphrase (7 words):", font=("Segoe UI", 10, "bold"), bg=bg, fg=fg).pack(anchor="w", padx=18, pady=(10, 4))
         grid = tk.Frame(self, bg=bg)
         grid.pack(fill="x", padx=18)
         for i in range(7):
@@ -100,13 +100,13 @@ class TrezerDecryptorApp(tk.Tk):
 
         opts = tk.Frame(self, bg=bg)
         opts.pack(fill="x", padx=18, pady=6)
-        tk.Checkbutton(opts, text="Показать слова фразы", variable=self.show_words, command=self.toggle_mask, bg=bg, fg=fg, selectcolor=card, activebackground=bg, activeforeground=fg).pack(side="left")
-        tk.Button(opts, text="Очистить слова", command=self.clear_words, bg=card, fg=fg, relief="flat", padx=10).pack(side="right")
+        tk.Checkbutton(opts, text="Show passphrase words", variable=self.show_words, command=self.toggle_mask, bg=bg, fg=fg, selectcolor=card, activebackground=bg, activeforeground=fg).pack(side="left")
+        tk.Button(opts, text="Clear words", command=self.clear_words, bg=card, fg=fg, relief="flat", padx=10).pack(side="right")
 
         btns = tk.Frame(self, bg=bg)
         btns.pack(fill="x", padx=18, pady=8)
-        tk.Button(btns, text="Список документов", command=lambda: self.run_action(list_only=True), bg=card, fg=fg, font=("Segoe UI", 10, "bold"), relief="flat", pady=8).pack(side="left", fill="x", expand=True, padx=(0, 6))
-        tk.Button(btns, text="Расшифровать и сохранить", command=lambda: self.run_action(list_only=False), bg=accent, fg="#FFFFFF", font=("Segoe UI", 10, "bold"), relief="flat", pady=8).pack(side="left", fill="x", expand=True, padx=(6, 0))
+        tk.Button(btns, text="List documents", command=lambda: self.run_action(list_only=True), bg=card, fg=fg, font=("Segoe UI", 10, "bold"), relief="flat", pady=8).pack(side="left", fill="x", expand=True, padx=(0, 6))
+        tk.Button(btns, text="Decrypt & Save", command=lambda: self.run_action(list_only=False), bg=accent, fg="#FFFFFF", font=("Segoe UI", 10, "bold"), relief="flat", pady=8).pack(side="left", fill="x", expand=True, padx=(6, 0))
 
         self.log_box = tk.Text(self, height=8, bg=card, fg=fg, relief="flat", font=("Consolas", 9))
         self.log_box.pack(fill="both", expand=True, padx=18, pady=(4, 14))
@@ -126,12 +126,12 @@ class TrezerDecryptorApp(tk.Tk):
             v.set("")
 
     def pick_file(self):
-        p = filedialog.askopenfilename(title="Выберите контейнер .bin или выгрузку .trezer", filetypes=[("Контейнеры TREZER", "*.bin *.trezer"), ("Все файлы", "*.*")])
+        p = filedialog.askopenfilename(title="Select .bin container or .trezer archive", filetypes=[("TREZER containers", "*.bin *.trezer"), ("All files", "*.*")])
         if p:
             self.vault_var.set(p)
 
     def pick_out(self):
-        p = filedialog.askdirectory(title="Папка для расшифрованных документов")
+        p = filedialog.askdirectory(title="Select output directory for decrypted notes")
         if p:
             self.out_var.set(p)
 
@@ -145,10 +145,10 @@ class TrezerDecryptorApp(tk.Tk):
         out_dir = Path(self.out_var.get().strip())
         words = [v.get().strip() for v in self.word_vars]
         if not vault_path.is_file():
-            messagebox.showerror("Ошибка", "Выберите существующий файл .bin или .trezer")
+            messagebox.showerror("Error", "Select an existing .bin or .trezer file")
             return
         if any(not w for w in words):
-            messagebox.showerror("Ошибка", "Введите все 7 слов контрольной фразы")
+            messagebox.showerror("Error", "Enter all 7 words of your passphrase")
             return
         norm = core.normalize_phrase(" ".join(words))
         try:
@@ -156,11 +156,11 @@ class TrezerDecryptorApp(tk.Tk):
             if head == EXP_MAGIC:
                 files = decrypt_trezer_export(vault_path.read_bytes(), norm, out_dir if not list_only else out_dir / "_tmp_list")
                 if list_only:
-                    self.log(f"Архив .trezer, документов: {len(files)}")
+                    self.log(f".trezer archive, documents: {len(files)}")
                     for n in files:
                         self.log(f"  - {n}")
                 else:
-                    self.log(f"Готово! Извлечено {len(files)} файл(ов) в: {out_dir}")
+                    self.log(f"Done! Extracted {len(files)} file(s) to: {out_dir}")
                     for n in files:
                         self.log(f"  + {n}")
             else:
@@ -171,19 +171,19 @@ class TrezerDecryptorApp(tk.Tk):
                     dek = core.unwrap_dek(header, norm)
                     entries = core.read_decrypted_index(f, header, sb, dek)
                     if list_only:
-                        self.log(f"Контейнер AEGS seq={sb['seq']}, документов: {len(entries)}")
+                        self.log(f"AEGS container seq={sb['seq']}, documents: {len(entries)}")
                         for e in entries:
-                            self.log(f"  - {e['name']} ({e['size_bytes']} байт)")
+                            self.log(f"  - {e['name']} ({e['size_bytes']} bytes)")
                     else:
                         out_dir.mkdir(parents=True, exist_ok=True)
                         for e in entries:
                             data = core.read_document_bytes(f, header, e, dek)
                             (out_dir / e["name"]).write_bytes(data)
-                            self.log(f"  + {e['name']} ({len(data)} байт)")
-                        self.log(f"Готово! Сохранено {len(entries)} файл(ов) в: {out_dir}")
+                            self.log(f"  + {e['name']} ({len(data)} bytes)")
+                        self.log(f"Done! Saved {len(entries)} file(s) to: {out_dir}")
         except Exception as exc:
-            self.log(f"ОШИБКА: {exc}")
-            messagebox.showerror("Ошибка расшифровки", str(exc))
+            self.log(f"ERROR: {exc}")
+            messagebox.showerror("Decryption Error", str(exc))
 
 
 if __name__ == "__main__":

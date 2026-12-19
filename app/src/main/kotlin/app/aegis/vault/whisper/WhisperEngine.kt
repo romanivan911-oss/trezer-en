@@ -76,7 +76,7 @@ class WhisperEngine(private val context: Context) {
     private fun loadLocked(preset: WhisperPreset): Int {
         val prof = WhisperPresets.detect(context)
         if (!prof.isRamSupported) {
-            state = LlmEngineState.Unavailable("Недостаточно ОЗУ (< 3 ГБ) для офлайн-распознавания")
+            state = LlmEngineState.Unavailable("Insufficient RAM (< 3 GB) for offline speech recognition")
             return -3
         }
         val f = WhisperModelStore.modelFile(context, preset)
@@ -87,8 +87,8 @@ class WhisperEngine(private val context: Context) {
         val rc = runCatching { TrezerWhisper.nativeLoad(f.absolutePath) }.getOrElse { -2 }
         state = when (rc) {
             0 -> LlmEngineState.Ready
-            -1 -> LlmEngineState.Unavailable("файл модели не найден")
-            else -> LlmEngineState.Unavailable("движок whisper не загрузился ($rc)")
+            -1 -> LlmEngineState.Unavailable("model file not found")
+            else -> LlmEngineState.Unavailable("whisper engine failed to load ($rc)")
         }
         if (rc == 0) loadedPreset = preset
         return rc
@@ -111,7 +111,7 @@ class WhisperEngine(private val context: Context) {
                 TrezerWhisper.nativeTranscribe(pcm, SAMPLE_RATE)
             } catch (t: Throwable) {
                 if (isDebuggable) Log.e(TAG, "nativeTranscribe: ${t.javaClass.simpleName}", t)
-                state = LlmEngineState.Unavailable("ошибка распознавания")
+                state = LlmEngineState.Unavailable("transcription failed")
                 ""
             } finally { pcm.fill(0) }
             val encMs = runCatching { TrezerWhisper.nativeLastEncMs() }.getOrDefault(0L)

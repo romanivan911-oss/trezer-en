@@ -15,10 +15,8 @@ class AeadTest {
         val plain = "Hello, World!".toByteArray(Charsets.UTF_8)
         val aad = "Additional authenticated data".toByteArray(Charsets.UTF_8)
         
-        // Шифруем данные
         val cipher = aead.seal(key, nonce, plain, aad)
         
-        // Проверяем, что данные подлинны и успешно расшифрованы
         assertTrue { aead.verify(key, nonce, cipher, aad) }
     }
     
@@ -31,10 +29,8 @@ class AeadTest {
         val aad = "Additional authenticated data".toByteArray(Charsets.UTF_8)
         val wrongAad = "Wrong additional data".toByteArray(Charsets.UTF_8)
         
-        // Шифруем данные
         val cipher = aead.seal(key, nonce, plain, aad)
         
-        // Проверяем, что с неправильными AAD проверка не пройдет
         assertTrue { !aead.verify(key, nonce, cipher, wrongAad) }
     }
     
@@ -46,13 +42,10 @@ class AeadTest {
         val plain = "Hello, World!".toByteArray(Charsets.UTF_8)
         val aad = "Additional authenticated data".toByteArray(Charsets.UTF_8)
         
-        // Шифруем данные
         val cipher = aead.seal(key, nonce, plain, aad)
         
-        // Расшифровываем данные
         val result = aead.openOrNull(key, nonce, cipher, aad)
         
-        // Проверяем, что расшифрованные данные совпадают с оригиналом
         assertEquals(plain.contentToString(), result!!.contentToString())
     }
     
@@ -65,10 +58,8 @@ class AeadTest {
         val aad = "Additional authenticated data".toByteArray(Charsets.UTF_8)
         val wrongAad = "Wrong additional data".toByteArray(Charsets.UTF_8)
         
-        // Шифруем данные
         val cipher = aead.seal(key, nonce, plain, aad)
         
-        // Пытаемся расшифровать с неправильными AAD - должно вернуть null
         val result = aead.openOrNull(key, nonce, cipher, wrongAad)
         
         assertNull(result)
@@ -83,10 +74,8 @@ class AeadTest {
         val plain = "Hello, World!".toByteArray(Charsets.UTF_8)
         val aad = "Additional authenticated data".toByteArray(Charsets.UTF_8)
         
-        // Шифруем данные
         val cipher = aead.seal(key, nonce, plain, aad)
         
-        // Пытаемся расшифровать с неправильным ключом - должно вернуть null
         val result = aead.openOrNull(wrongKey, nonce, cipher, aad)
         
         assertNull(result)
@@ -101,10 +90,8 @@ class AeadTest {
         val plain = "Hello, World!".toByteArray(Charsets.UTF_8)
         val aad = "Additional authenticated data".toByteArray(Charsets.UTF_8)
         
-        // Шифруем данные
         val cipher = aead.seal(key, nonce, plain, aad)
         
-        // Пытаемся расшифровать с неправильным nonce - должно вернуть null
         val result = aead.openOrNull(key, wrongNonce, cipher, aad)
         
         assertNull(result)

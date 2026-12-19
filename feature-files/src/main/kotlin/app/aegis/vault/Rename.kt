@@ -25,8 +25,8 @@ sealed interface FileOpResult {
 object RenameValidator {
     fun validateRename(oldName: String, newName: String, existingNames: Set<String>): Format? {
         if (oldName !in existingNames) return null
-        if (oldName == newName) throw IllegalArgumentException("Новое имя совпадает с текущим")
-        if (newName in existingNames) throw IllegalArgumentException("Файл с таким именем уже существует")
+        if (oldName == newName) throw IllegalArgumentException("New name is the same as the current name")
+        if (newName in existingNames) throw IllegalArgumentException("A file with this name already exists")
         NameRules.validate(newName)
         return detectFormat(newName)
     }
@@ -34,7 +34,7 @@ object RenameValidator {
     fun detectFormat(name: String): Format = when {
         name.lowercase().endsWith(".txt") -> Format.TXT
         name.lowercase().endsWith(".md") -> Format.MD
-        else -> throw IllegalArgumentException("Поддерживаются только форматы .txt и .md")
+        else -> throw IllegalArgumentException("Only .txt and .md formats are supported")
     }
 
     fun formatToByte(format: Format): Byte = if (format == Format.MD) 2.toByte() else 1.toByte()
@@ -59,23 +59,23 @@ class FilesCoordinator(
 
     fun importDocument(name: String, rawBytes: ByteArray, nowMs: Long): FileOpResult {
         if (name in session.listEntries().map { it.name }) {
-            return FileOpResult.ValidationError("Файл с таким именем уже существует")
+            return FileOpResult.ValidationError("A file with this name already exists")
         }
         val format = try {
             NameRules.validate(name)
             RenameValidator.detectFormat(name)
         } catch (e: IllegalArgumentException) {
-            return FileOpResult.ValidationError(e.message ?: "Некорректное имя файла")
+            return FileOpResult.ValidationError(e.message ?: "Invalid file name")
         }
         try {
             Utf8.decode(rawBytes)
         } catch (e: IllegalArgumentException) {
-            return FileOpResult.ValidationError(e.message ?: "Файл не является корректным UTF-8")
+            return FileOpResult.ValidationError(e.message ?: "File is not valid UTF-8")
         }
         return when (val res = session.commit(listOf(CommitFile(name, RenameValidator.formatToByte(format), rawBytes, nowMs)))) {
             is CommitResult.Ok -> FileOpResult.Success(res.seq)
             CommitResult.OutOfSpace -> FileOpResult.OutOfSpace
-            CommitResult.Corrupt -> FileOpResult.ValidationError("Контейнер повреждён")
+            CommitResult.Corrupt -> FileOpResult.ValidationError("Container is corrupted")
         }
     }
 
@@ -87,13 +87,13 @@ class FilesCoordinator(
         val newFormat = try {
             RenameValidator.validateRename(oldName, newName, existing) ?: return FileOpResult.NotFound
         } catch (e: IllegalArgumentException) {
-            return FileOpResult.ValidationError(e.message ?: "Ошибка валидации имени")
+            return FileOpResult.ValidationError(e.message ?: "File name validation error")
         }
         val content = session.readFile(oldName) ?: return FileOpResult.NotFound
         return when (val res = session.commit(listOf(CommitFile(newName, RenameValidator.formatToByte(newFormat), content, nowMs)), setOf(oldName))) {
             is CommitResult.Ok -> FileOpResult.Success(res.seq)
             CommitResult.OutOfSpace -> FileOpResult.OutOfSpace
-            CommitResult.Corrupt -> FileOpResult.ValidationError("Контейнер повреждён")
+            CommitResult.Corrupt -> FileOpResult.ValidationError("Container is corrupted")
         }
     }
 
@@ -102,7 +102,7 @@ class FilesCoordinator(
         return when (val res = session.commit(emptyList(), setOf(name))) {
             is CommitResult.Ok -> FileOpResult.Success(res.seq)
             CommitResult.OutOfSpace -> FileOpResult.OutOfSpace
-            CommitResult.Corrupt -> FileOpResult.ValidationError("Контейнер повреждён")
+            CommitResult.Corrupt -> FileOpResult.ValidationError("Container is corrupted")
         }
     }
 }

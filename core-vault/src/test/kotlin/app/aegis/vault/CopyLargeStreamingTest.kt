@@ -37,6 +37,6 @@ class CopyLargeStreamingTest {
         val deltaMb = (afterUsed - beforeUsed) / (1024 * 1024)
         assertEquals(totalSize, res.bytes)
         assertEquals(totalSize, sinkCount)
-        assertTrue(deltaMb < 16, "Стриминг 64 МиБ не должен удерживать файл в heap (прирост $deltaMb МиБ)")
+        assertTrue(deltaMb < 16, "Streaming 64 MiB must not retain file in heap (growth $deltaMb MiB)")
     }
 }

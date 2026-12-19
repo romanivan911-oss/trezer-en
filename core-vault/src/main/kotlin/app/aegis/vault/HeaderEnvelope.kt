@@ -28,7 +28,6 @@ object HeaderEnvelope {
         val ikm = provider.hmacSha256(IKM_LABEL)
         return try {
             val prkMac = Mac.getInstance("HmacSHA256")
-            // RFC 5869 §2.2: нулевая соль 32 Б при детерминированном IKM из Keystore
             prkMac.init(SecretKeySpec(ByteArray(32), "HmacSHA256"))
             val prk = prkMac.doFinal(ikm)
             try {

@@ -8,7 +8,6 @@ class MnemonicDistributionTest {
     fun `step 20_12 generating 100000 indices hits all 4096 words`() {
         val rng = FixedRandom(20260409L)
         val seenIndices = HashSet<Int>(4096)
-        // 15 000 вызовов * 7 слов = 105 000 индексов
         repeat(15_000) {
             val words = Mnemonic.generate(rng)
             for (w in words) {
@@ -17,6 +16,6 @@ class MnemonicDistributionTest {
                 w.fill(' ')
             }
         }
-        assertEquals(4096, seenIndices.size, "За 105 000 индексов должны встретиться все 4096 слов словаря")
+        assertEquals(4096, seenIndices.size, "All 4096 wordlist entries must appear across 105,000 generated indices")
     }
 }

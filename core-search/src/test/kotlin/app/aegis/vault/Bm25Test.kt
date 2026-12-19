@@ -6,11 +6,11 @@ import java.io.File
 
 class Bm25Test {
     @Test
-    fun `bm25 ranks matching documents with russian stemming and clears memory completely`() {
+    fun `bm25 ranks matching documents with english stemming and clears memory completely`() {
         val docs = listOf(
-            FileDoc("1", "договор.txt", Format.TXT, "Аренда помещения и условия оплаты договора в срок", 100L, 100L),
-            FileDoc("2", "заметки.md", Format.MD, "Список покупок на неделю: хлеб, молоко, сыр", 200L, 200L),
-            FileDoc("3", "архив.md", Format.MD, "Старый договор от прошлого года", 300L, 300L)
+            FileDoc("1", "contract.txt", Format.TXT, "Office lease terms and contract payment schedule", 100L, 100L),
+            FileDoc("2", "notes.md", Format.MD, "Weekly grocery list: bread, milk, cheese", 200L, 200L),
+            FileDoc("3", "archive.md", Format.MD, "Old signed contracts from last year", 300L, 300L)
         )
 
         val index = Bm25Index()
@@ -18,17 +18,17 @@ class Bm25Test {
         assertEquals(3, index.docCount())
         assertTrue(index.termCount() > 0)
 
-        // Запрос в другом падеже ("договора") находит оба документа с "договор"
-        val hits = index.query("оплата договора")
+        // Inflected query ("contracts" / "payments") matches both documents containing "contract"
+        val hits = index.query("payments contracts")
         assertEquals(2, hits.size)
         assertEquals("1", hits[0].docId)
         assertTrue(hits[0].score > hits[1].score)
 
-        // Очистка при блокировке полностью освобождает индекс
+        // Clearing on lock wipes the index completely
         index.clear()
         assertEquals(0, index.docCount())
         assertEquals(0, index.termCount())
-        assertTrue(index.query("договор").isEmpty())
+        assertTrue(index.query("contract").isEmpty())
     }
 
     @Test
@@ -38,11 +38,11 @@ class Bm25Test {
             val beforeFiles = tempDir.listFiles()?.toSet().orEmpty()
             val index = Bm25Index()
             val sample = listOf(
-                FileDoc("10", "secret.md", Format.MD, "Секретный текст исключительно в оперативной памяти", 1L, 1L)
+                FileDoc("10", "secret.md", Format.MD, "Confidential notes kept strictly in RAM", 1L, 1L)
             )
             repeat(50) {
                 index.build(sample)
-                assertEquals(1, index.query("секретный").size)
+                assertEquals(1, index.query("confidential").size)
                 index.clear()
                 assertEquals(0, index.docCount())
                 assertEquals(0, index.termCount())

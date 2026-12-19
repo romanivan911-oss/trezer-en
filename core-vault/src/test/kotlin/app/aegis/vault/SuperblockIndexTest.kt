@@ -69,7 +69,7 @@ class SuperblockIndexTest {
             entries = listOf(
                 VaultEntry(
                     id = 1L,
-                    name = "note_ru_кириллица.md",
+                    name = "note_en_unicode.md",
                     format = 1,
                     chunks = listOf(1, 2, 3),
                     sizeBytes = 1024L,
@@ -125,26 +125,21 @@ class SuperblockIndexTest {
         )
         val encoded = IndexCodec.encode(index)
 
-        // 1. Битый MAGIC
         val badMagic = encoded.copyOf().also { it[0] = (it[0].toInt() xor 0xFF).toByte() }
         assertNull(IndexCodec.decodeOrNull(badMagic))
 
-        // 2. Битый VERSION
         val badVersion = encoded.copyOf().also { it[4] = 99.toByte() }
         assertNull(IndexCodec.decodeOrNull(badVersion))
 
-        // 3. Повреждённый nameLen (смещение 17..18: 4 magic + 1 ver + 4 count + 8 id)
         val badNameLen = encoded.copyOf().also {
             it[17] = 0xFF.toByte()
             it[18] = 0x7F.toByte()
         }
         assertNull(IndexCodec.decodeOrNull(badNameLen))
 
-        // 4. Обрезанный хвост буфера
         val truncated = encoded.copyOf(encoded.size - 1)
         assertNull(IndexCodec.decodeOrNull(truncated))
 
-        // 5. Лишний мусор в хвосте буфера
         val trailingGarbage = encoded + byteArrayOf(0x01)
         assertNull(IndexCodec.decodeOrNull(trailingGarbage))
     }

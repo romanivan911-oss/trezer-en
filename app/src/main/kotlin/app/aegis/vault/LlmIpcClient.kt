@@ -40,7 +40,7 @@ class LlmIpcClient(
             GemmaService.STATE_NOT_INSTALLED -> LlmEngineState.NotInstalled
             GemmaService.STATE_LOADING -> LlmEngineState.Loading
             GemmaService.STATE_READY -> LlmEngineState.Ready
-            GemmaService.STATE_ERROR -> LlmEngineState.Unavailable(err ?: "Модель недоступна")
+            GemmaService.STATE_ERROR -> LlmEngineState.Unavailable(err ?: "Model unavailable")
             else -> engineState
         }
     }

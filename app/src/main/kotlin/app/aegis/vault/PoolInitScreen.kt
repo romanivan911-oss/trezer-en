@@ -54,27 +54,27 @@ fun PoolInitScreen(
         modifier = Modifier.fillMaxSize().background(TrezerColors.Background).statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 20.dp)
     ) {
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Инициализация пула хранилищ", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("Storage pool initialization", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
             val secLevel = remember { storage.keyProvider.securityLevel() }
             val hwNote = if (secLevel in listOf("STRONGBOX", "TEE", "HARDWARE")) {
-                "Защита ключа конверта: аппаратный модуль ($secLevel)."
+                "Envelope key protection: hardware security module ($secLevel)."
             } else {
-                "Защита ключа конверта: программный Android Keystore (доступ к заголовкам невозможен без разблокированного устройства)."
+                "Envelope key protection: software Android Keystore (headers cannot be accessed while the device is locked)."
             }
             Text(
-                "Все места пула (по 256 МиБ каждое) заполняются случайными байтами один раз при установке. " +
-                    "После создания число файлов и их размер не меняются, а занятые и свободные места неотличимы от шума.\n\n" +
+                "All pool slots (256 MiB each) are filled with random noise once during setup. " +
+                    "Once created, the file count and sizes never change, and occupied slots are indistinguishable from random noise.\n\n" +
                     hwNote + "\n" +
-                    "Важно: сброс телефона или удаление приложения уничтожают ключ в Android Keystore — после этого пул невосстановим даже по фразе из 7 слов. Регулярно сохраняйте внешние копии.",
+                    "Important: factory-resetting the phone or uninstalling the app destroys the Android Keystore key—making the pool unrecoverable even with your 7-word passphrase. Keep regular external backups.",
                 fontSize = 14.sp, lineHeight = 20.sp, color = Color.White
             )
             Spacer(Modifier.height(8.dp))
             for (count in Constants.POOL_SLOT_PRESETS) {
                 val selected = selectedSlots == count
                 val totalLabel = when (count) {
-                    3 -> "3 места · 768 МиБ"
-                    5 -> "5 мест · 1.25 ГиБ (рекомендуется)"
-                    else -> "8 мест · 2.0 ГиБ"
+                    3 -> "3 slots · 768 MiB"
+                    5 -> "5 slots · 1.25 GiB (recommended)"
+                    else -> "8 slots · 2.0 GiB"
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
@@ -93,11 +93,11 @@ fun PoolInitScreen(
 
         Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (running) {
-                Text("Заполнение пула случайным шумом: $progress%", color = Color.White, fontSize = 14.sp)
+                Text("Filling pool with random noise: $progress%", color = Color.White, fontSize = 14.sp)
                 LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)))
             } else {
                 TrezerPrimaryButton(
-                    text = "Развернуть пул",
+                    text = "Initialize pool",
                     onClick = {
                         running = true
                         scope.launch(Dispatchers.IO) {

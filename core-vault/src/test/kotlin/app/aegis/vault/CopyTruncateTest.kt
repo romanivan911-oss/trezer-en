@@ -15,10 +15,8 @@ class CopyTruncateTest {
             val smallData = FixedRandom(111L).bytes(128 * 1024)
             srcFile.writeBytes(smallData)
 
-            // Целевой файл изначально больше источника и заполнен мусором 0xEE
             dstFile.writeBytes(ByteArray(512 * 1024) { 0xEE.toByte() })
 
-            // Режим усечения (аналог openOutputStream(uri, "wt"))
             FileOutputStream(dstFile, false).use { fos ->
                 fos.channel.truncate(0L)
                 VaultCopier.copy(srcFile, fos)

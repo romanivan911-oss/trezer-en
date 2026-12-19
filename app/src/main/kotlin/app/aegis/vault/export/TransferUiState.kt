@@ -39,9 +39,9 @@ class TransferUiState(
                     res.fold(
                         onSuccess = { b ->
                             onClear()
-                            status = "Выгружено ${files.size} файл(ов), ${b / 1024} КБ" + if (encrypted) " · зашифровано" else " · ОТКРЫТЫЙ ТЕКСТ"
+                            status = "Exported ${files.size} file(s), ${b / 1024} KB" + if (encrypted) " · encrypted" else " · PLAINTEXT"
                         },
-                        onFailure = { t -> error = "Ошибка выгрузки: ${t.javaClass.simpleName}" }
+                        onFailure = { t -> error = "Export failed: ${t.javaClass.simpleName}" }
                     )
                 }
             } finally {
@@ -62,8 +62,8 @@ class TransferUiState(
                 val res = VaultImport.importMany(context, uris, existingNames) { docs -> source.writeBatch(docs) }
                 withContext(Dispatchers.Main) {
                     res.fold(
-                        onSuccess = { saved -> status = "Импортировано: ${saved.joinToString(", ")}"; onClear(); onImportedCallback() },
-                        onFailure = { t -> error = t.message ?: "ошибка импорта" }
+                        onSuccess = { saved -> status = "Imported: ${saved.joinToString(", ")}"; onClear(); onImportedCallback() },
+                        onFailure = { t -> error = t.message ?: "import error" }
                     )
                 }
             } finally {

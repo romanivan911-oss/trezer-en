@@ -46,15 +46,15 @@ fun VaultKeyboard(
     mode: PhraseInputMode = PhraseInputMode.Enter, showSpace: Boolean = true, submitEnabled: Boolean = true,
     onNextField: (() -> Unit)? = null, onLongBackspaceAction: (() -> Unit)? = null,
     onBackspaceAction: (() -> Unit)? = null, onEnterAction: (() -> Unit)? = null,
-    longPressDeletesWord: Boolean = true, submitLabel: String = "Готово",
+    longPressDeletesWord: Boolean = true, submitLabel: String = "Done",
     onBufferChanged: () -> Unit, onSubmit: () -> Unit, modifier: Modifier = Modifier
 ) {
-    var layer by remember { mutableStateOf(KeyboardLayer.LETTERS_RU) }
+    var layer by remember { mutableStateOf(KeyboardLayer.LETTERS_EN) }
     var shiftActive by remember { mutableStateOf(false) }
     val baseRows = remember { VaultLayout.letters }
     val letterRows = remember(baseRows, shiftActive) { if (shiftActive) baseRows.map { r -> r.map { it.uppercaseChar() } } else baseRows }
     val suggestions = remember(revision, dictionary, layer) {
-        if (layer != KeyboardLayer.LETTERS_RU || dictionary.isEmpty()) emptyList()
+        if (layer != KeyboardLayer.LETTERS_EN || dictionary.isEmpty()) emptyList()
         else { val p = buffer.currentWordPrefix(); try { Suggestions.filterWords(dictionary, p, limit = 3) } finally { p.fill('\u0000') } }
     }
 
@@ -69,10 +69,10 @@ fun VaultKeyboard(
                     }
                 }
             }
-            val rowsToDraw = if (layer == KeyboardLayer.LETTERS_RU) letterRows else Layouts.rowsForLayer(layer, shiftActive)
+            val rowsToDraw = if (layer == KeyboardLayer.LETTERS_EN) letterRows else Layouts.rowsForLayer(layer, shiftActive)
             for ((rowIdx, rowChars) in rowsToDraw.withIndex()) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (rowIdx == 2 && layer == KeyboardLayer.LETTERS_RU) KeyCap(if (shiftActive) "⇧" else "↑", Modifier.weight(1.3f), shiftActive) { shiftActive = !shiftActive }
+                    if (rowIdx == 2 && layer == KeyboardLayer.LETTERS_EN) KeyCap(if (shiftActive) "⇧" else "↑", Modifier.weight(1.3f), shiftActive) { shiftActive = !shiftActive }
                     for (ch in rowChars) {
                         val alt = Layouts.longPressMap[ch]
                         Box(modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).combinedClickable(onClick = { buffer.onKey(Key.CharKey(ch)); if (shiftActive) shiftActive = false; onBufferChanged() }, onLongClick = { buffer.onKey(Key.CharKey(alt ?: ch)); if (shiftActive) shiftActive = false; onBufferChanged() }), contentAlignment = Alignment.Center) {
@@ -91,13 +91,13 @@ fun VaultKeyboard(
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val switchLabel = when (layer) { KeyboardLayer.LETTERS_RU -> "?123"; KeyboardLayer.DIGITS -> "=<+"; KeyboardLayer.SYMBOLS -> "АБВ" }
-                KeyCap(switchLabel, Modifier.weight(1.4f), false) { layer = when (layer) { KeyboardLayer.LETTERS_RU -> KeyboardLayer.DIGITS; KeyboardLayer.DIGITS -> KeyboardLayer.SYMBOLS; KeyboardLayer.SYMBOLS -> KeyboardLayer.LETTERS_RU } }
+                val switchLabel = when (layer) { KeyboardLayer.LETTERS_EN -> "?123"; KeyboardLayer.DIGITS -> "=<+"; KeyboardLayer.SYMBOLS -> "ABC" }
+                KeyCap(switchLabel, Modifier.weight(1.4f), false) { layer = when (layer) { KeyboardLayer.LETTERS_EN -> KeyboardLayer.DIGITS; KeyboardLayer.DIGITS -> KeyboardLayer.SYMBOLS; KeyboardLayer.SYMBOLS -> KeyboardLayer.LETTERS_EN } }
                 if (showSpace) {
                     KeyCap(",", Modifier.weight(0.8f), false, fontSize = 18.sp) { buffer.onKey(Key.CharKey(',')); onBufferChanged() }
-                    KeyCap("ТРЕЙЗЕР", Modifier.weight(2.6f), false, fontSize = 9.sp) { buffer.onKey(Key.Space); onBufferChanged() }
+                    KeyCap("TREZER EN", Modifier.weight(2.6f), false, fontSize = 9.sp) { buffer.onKey(Key.Space); onBufferChanged() }
                     KeyCap(".", Modifier.weight(0.8f), false, fontSize = 18.sp) { buffer.onKey(Key.CharKey('.')); onBufferChanged() }
-                } else if (onNextField != null) KeyCap("Дальше", Modifier.weight(4.2f), false) { onNextField() }
+                } else if (onNextField != null) KeyCap("Next", Modifier.weight(4.2f), false) { onNextField() }
                 else Spacer(Modifier.weight(4.2f))
                 if (onEnterAction != null) KeyCap("↵", Modifier.weight(1.8f), emphasized = true, fontSize = 20.sp) { onEnterAction() }
                 else KeyCap(submitLabel, Modifier.weight(1.8f), emphasized = submitEnabled, enabled = submitEnabled) { if (submitEnabled && buffer.onKey(Key.Submit)) onSubmit() }
@@ -130,7 +130,7 @@ private fun BackspaceKey(modifier: Modifier, onDeleteOne: () -> Unit, onDeleteWo
 }
 
 @Composable
-fun SecurePhraseBox(buffer: SecureKeyBuffer, revision: Int, masked: Boolean = true, placeholder: String = "Введите слова фразы", modifier: Modifier = Modifier) {
+fun SecurePhraseBox(buffer: SecureKeyBuffer, revision: Int, masked: Boolean = true, placeholder: String = "Enter passphrase words", modifier: Modifier = Modifier) {
     val shown = remember(revision, masked) {
         val raw = buffer.copyToCharArray()
         try { if (raw.isEmpty()) placeholder else if (masked) buildString(raw.size) { for (ch in raw) append(if (ch == ' ') ' ' else '•') } else String(raw) } finally { raw.fill('\u0000') }

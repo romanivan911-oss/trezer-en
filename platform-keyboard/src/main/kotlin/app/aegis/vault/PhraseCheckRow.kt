@@ -66,9 +66,9 @@ fun PhraseCheckRow(
                 color = TrezerColors.TextPrimary, maxLines = 1, modifier = Modifier.weight(1f)
             )
             if (visual == RowCheckVisual.ValidGreen) {
-                Icon(Icons.Filled.Check, contentDescription = "Подтверждено", tint = TrezerColors.ValidGreen, modifier = Modifier.size(20.dp).padding(end = 4.dp))
+                Icon(Icons.Filled.Check, contentDescription = "Confirmed", tint = TrezerColors.ValidGreen, modifier = Modifier.size(20.dp).padding(end = 4.dp))
             }
-            val eyeDesc = if (visible) "Скрыть слово $displayWordNumber" else "Показать слово $displayWordNumber"
+            val eyeDesc = if (visible) "Hide word $displayWordNumber" else "Show word $displayWordNumber"
             IconButton(onClick = onToggleEye, modifier = Modifier.size(44.dp).semantics { contentDescription = eyeDesc }) {
                 EyeGlyph(visible = visible)
             }

@@ -24,11 +24,7 @@ object VaultCopyTarget {
         return "vault-$dateStr-seq$seqStr.bin"
     }
 
-    /**
-     * Шаги 23.7, 23.8, 23.27:
-     * Создаёт Intent(ACTION_CREATE_DOCUMENT) с CATEGORY_OPENABLE и type = application/octet-stream.
-     * EXTRA_LOCAL_ONLY намеренно не выставляется, чтобы были доступны флешка OTG и облачные провайдеры.
-     */
+    
     fun createDocumentIntent(seq: Long, nowMs: Long = System.currentTimeMillis()): Intent {
         return Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -37,11 +33,7 @@ object VaultCopyTarget {
         }
     }
 
-    /**
-     * Шаги 23.9–23.13:
-     * Открывает поток с режимом "wt", закрывает строго в use { },
-     * перечитывает uri для верификации SHA-256 и переводит ошибки в понятные сообщения.
-     */
+    
     fun copyToUri(
         context: Context,
         sourceFile: File,
@@ -53,27 +45,26 @@ object VaultCopyTarget {
         return try {
             val copyResult = resolver.openOutputStream(targetUri, "wt")?.use { outStream ->
                 VaultCopier.copy(sourceFile, outStream, buffer = 64 * 1024, onProgress = onProgress)
-            } ?: return VaultCopyOutcome.Error("не удалось сохранить")
+            } ?: return VaultCopyOutcome.Error("failed to save")
 
-            // Шаг 23.13: перечитать uri после закрытия потока и сравнить SHA-256 с исходником
             val verifiedHash = resolver.openInputStream(targetUri)?.use { inStream ->
                 VaultCopier.sha256Stream(inStream, buffer = 64 * 1024)
-            } ?: return VaultCopyOutcome.Error("копия повреждена, попробуйте другое место")
+            } ?: return VaultCopyOutcome.Error("backup corrupted, try another location")
 
             if (!verifiedHash.contentEquals(copyResult.sha256)) {
-                return VaultCopyOutcome.Error("копия повреждена, попробуйте другое место")
+                return VaultCopyOutcome.Error("backup corrupted, try another location")
             }
             VaultCopyOutcome.Success(copyResult)
         } catch (_: SecurityException) {
-            VaultCopyOutcome.Error("нет доступа к выбранному месту")
+            VaultCopyOutcome.Error("access denied to selected location")
         } catch (ioe: IOException) {
             if (isNoSpaceError(ioe)) {
-                VaultCopyOutcome.Error("не хватает места")
+                VaultCopyOutcome.Error("not enough storage space")
             } else {
-                VaultCopyOutcome.Error("не удалось сохранить")
+                VaultCopyOutcome.Error("failed to save")
             }
         } catch (_: Throwable) {
-            VaultCopyOutcome.Error("не удалось сохранить")
+            VaultCopyOutcome.Error("failed to save")
         }
     }
 
@@ -103,17 +94,17 @@ object VaultCopyTarget {
                 val w = storage.copyUnmaskedToStream(sourceFile, outStream)
                 onProgress(w, total)
                 w
-            } ?: return VaultCopyOutcome.Error("не удалось сохранить")
+            } ?: return VaultCopyOutcome.Error("failed to save")
             val verifiedHash = resolver.openInputStream(targetUri)?.use { inStream ->
                 VaultCopier.sha256Stream(inStream, buffer = 64 * 1024)
-            } ?: return VaultCopyOutcome.Error("копия повреждена, попробуйте другое место")
+            } ?: return VaultCopyOutcome.Error("backup corrupted, try another location")
             VaultCopyOutcome.Success(CopyResult(written, verifiedHash))
         } catch (_: SecurityException) {
-            VaultCopyOutcome.Error("нет доступа к выбранному месту")
+            VaultCopyOutcome.Error("access denied to selected location")
         } catch (ioe: IOException) {
-            if (isNoSpaceError(ioe)) VaultCopyOutcome.Error("не хватает места") else VaultCopyOutcome.Error("не удалось сохранить")
+            if (isNoSpaceError(ioe)) VaultCopyOutcome.Error("not enough storage space") else VaultCopyOutcome.Error("failed to save")
         } catch (_: Throwable) {
-            VaultCopyOutcome.Error("не удалось сохранить")
+            VaultCopyOutcome.Error("failed to save")
         }
     }
 }

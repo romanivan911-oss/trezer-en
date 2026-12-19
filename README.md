@@ -1,57 +1,48 @@
-**Русский** | [English](README_EN.md) · [User Guide (EN)](docs/HELP_EN.md)
+# TREZER EN (v1.0.0-en · Pool v3)
 
-# TREZER (v1.1.1 · Pool v3)
+**TREZER** is an autonomous, 100% offline cryptographic vault for Android (notes, documents, tables, and offline speech-to-text powered by `whisper.cpp`) built around a **static pool of indistinguishable storage slots**, a steganographic header envelope, FIFO ring rotation without occupancy oracles, instant zero-trace duress erasure, and an isolated custom keyboard.
 
-Автономный, полностью локальный криптографический сейф для Android (заметки, документы и офлайн-голосовые записи на `whisper.cpp`) с архитектурой статического пула неотличимых хранилищ, стеганографическим конвертом заголовков, кольцевой перезаписью без оракула заполнения, дуресс-стиранием в чистый шум и собственной изолированной клавиатурой.
-
----
-
-## Релизные артефакты (v1.1.1 · versionCode = 5)
-
-| Артефакт | Файл | Размер | SHA-256 |
-|---|---|---|---|
-| **Android APK** | `TREZER-v1.1.1-release.apk` | `37 125 799` байт | `05857818316fcb15a5aa544c215755b971e96230e4db83980bce7ff10c15079e` |
-| **ПК-декриптор (Windows)** | `TrezerDecryptor.exe` | `17 735 119` байт | `9cc0d807e036d0a430582fda5ce044b437be614206a012956bbdc42823d291b7` |
+> **User Guide:** See [docs/HELP_EN.md](docs/HELP_EN.md) for complete step-by-step instructions.
 
 ---
 
-## Ключевые архитектурные свойства
+## Key Architectural Properties
 
-* **Статический пул хранилищ (`Pool v3`, `N × 256 МиБ`):**
-  * При первом запуске разворачивается фиксированный пул мест (**3 × 256 МиБ = 768 МиБ**, **5 × 256 МиБ = 1.25 ГиБ** по умолчанию или **8 × 256 МиБ = 2.0 ГиБ**), целиком залитый криптографическим шумом `CSPRNG` с автодокачкой при обрыве и выравниванием меток времени.
-  * Число файлов и их размер (`256 МиБ`) не меняются за всё время жизни установки.
-* **Кольцевая перезапись (FIFO) без оракула исчерпания:**
-  * Приложение никогда не раскрывает, сколько мест из `N` занято, и не показывает экранов «пул исчерпан».
-  * Пока есть свободные места, новый контейнер выбирает слот случайно (`CSPRNG`). Когда все `N` мест заняты, создание `(N + 1)`-го контейнера молча перезаписывает самый старый контейнер по внутреннему монотонному счётчику `createdSeq` внутри зашифрованного заголовка.
-* **Стеганографический конверт заголовка (`8 232` байта):**
-  * Открытые сигнатуры `AEGS` и неключевой `CRC-32` убраны с диска. Заголовок каждого места упакован в `XChaCha20-Poly1305` (`nonce 24 Б` на каждую запись, `AAD = "trezer-hdr" ‖ fileIndex`), а неиспользуемые области заполнены шумом `CSPRNG`.
-  * Занятые, свободные и стёртые места побайтово и статистически неотличимы от случайного шума (`IND-RAND`).
-* **Аппаратная привязка к Android Keystore и полная ротация пула:**
-  * Ключ конверта и верификаторы быстрого отбора в слотах выводятся по схеме `HmacSHA256(Android Keystore) -> HKDF-SHA256 -> XChaCha20-Poly1305` с индикацией `KeyInfo.securityLevel` (`STRONGBOX` / `TEE` / `SOFTWARE`).
-  * При каждой фиксации заголовка синхронно перешифровываются **все `N` заголовков пула** свежими `nonce` и выравниваются метки времени (`mtime`) всех файлов пула.
-* **Дуресс-стирание без улик и выравнивание таймингов:**
-  * Фраза из 7 русских слов (84 бита энтропии) открывает свой контейнер, а вторая фраза из 7 слов (дуресс-слот) мгновенно перезаписывает `chunk 0` (заголовок, ключи, слоты, суперблоки) свежим `CSPRNG` без флага `wiped`, ротирует остальные заголовки пула и дозатирает тело в фоне (`Dispatchers.IO`).
-  * `MultiUnlockCoordinator` выравнивает время ответа по всем трём веткам (открытие, неверная фраза с реальным прогоном `Argon2id`, дуресс-стирание).
-* **Переносимые внешние копии и импорт:**
-  * Экспорт копии (`.bin` / `.trezer`) снимает конверт потоком исключительно в RAM (с затиранием буферов нулями в `finally` и без временных файлов на диске), формируя стандартный `AEGS v2` для ПК-декриптора `TrezerDecryptor.exe` (`docs/decryptor_gui.py`, `docs/decryptor.py`) или импорта в пул на новом устройстве.
-* **Системная изоляция и офлайн-диктовка:**
-  * В манифесте отсутствует разрешение `INTERNET` (только `RECORD_AUDIO`); отключены облачный бекап, D2D-перенос (`data_extraction_rules.xml`) и системный `savedInstanceState`; наследуемые открытые файлы от версии `1.0` автоматически затираются `CSPRNG` при запуске.
-  * Системная клавиатура Android отключена на уровне Compose в пользу собственной `VaultKeyboard`; скриншоты закрыты через `FLAG_SECURE`; бездействие свыше **30 с** или возврат из фона в пределах **1–5 мин** (по умолчанию 3 мин) закрывается 6-значным PIN-оверлеем (10 попыток).
-  * Распознавание речи работает офлайн на нативном `whisper.cpp` (квантованные модели доступны на [`huggingface.co/URSco/obereg-gemma4`](https://huggingface.co)) с занулением PCM- и текстовых буферов через `volatile` в `whisper_jni.cpp` и без вывода метаданных речи в системный лог.
-
----
-
-## Честные ограничения (модель угроз)
-
-* **Кольцевая перезапись при создании сверх `N` контейнеров:** если все `N` мест пула заняты, создание следующего контейнера без предупреждения перезапишет самый старый контейнер. Основной рабочий контейнер следует создавать последним и всегда хранить его внешнюю копию.
-* **Правило «непрошедший `Poly1305` = свободный»:** любой слот пула, заголовок которого не прошёл проверку `Poly1305` (пустой слот с шумом либо сектор, повреждённый сбоем флеш-памяти), считается свободным, так как отличить повреждённый шифротекст от криптографического шума без флага занятости невозможно.
-* **Наблюдатель со снимком диска «до принуждения»:** если у противника уже есть побайтовый образ носителя, снятый до события, сравнение покажет факт изменения файлов пула (расшифровка после перезаписи `chunk 0` невозможна).
-* **Сброс устройства или переустановка приложения:** ключ конверта в Android Keystore уничтожается необратимо — после этого данные пула невозможно открыть даже при знании фразы из 7 слов. Регулярно сохраняйте внешние копии.
-* **Забытая фраза из 7 слов:** восстановления пароля не существует.
+* **Static Storage Pool (`Pool v3`, `N × 256 MiB`):**
+  * On first launch, TREZER allocates a fixed pool of `N` files (`3 × 256 MiB = 768 MiB`, `5 × 256 MiB = 1.25 GiB` by default, or `8 × 256 MiB = 2.0 GiB`), completely filled with `CSPRNG` cryptographic noise.
+  * The file count and file sizes (`256 MiB`) never change throughout the lifetime of the installation.
+* **FIFO Ring Overwrite Without Occupancy Oracles:**
+  * The app never reveals how many of the `N` slots are occupied and never displays a "pool full" screen.
+  * While free slots exist, a new container picks an empty slot randomly (`CSPRNG`). Once all `N` slots are occupied, creating the `(N + 1)`-th container silently overwrites the oldest container according to its encrypted `createdSeq` counter.
+* **Steganographic Header Envelope (`8,232 bytes`):**
+  * Plaintext `AEGS` magic headers and unkeyed `CRC-32` checksums are completely removed from disk. Each slot header is sealed inside an `XChaCha20-Poly1305` envelope (fresh 24-byte `nonce` per write, `AAD = "trezer-hdr" || fileIndex`), and unused regions are filled with `CSPRNG` noise.
+  * Occupied, empty, and wiped slots are byte-for-byte and statistically indistinguishable from random noise (`IND-RAND`).
+* **Hardware Binding to Android Keystore & Full Pool Rotation:**
+  * The envelope key and fast slot-selection tags are derived via `HmacSHA256(Android Keystore) -> HKDF-SHA256 -> XChaCha20-Poly1305`, exposing `KeyInfo.securityLevel` (`STRONGBOX` / `TEE` / `SOFTWARE`).
+  * Every header commit synchronously re-encrypts **all `N` pool headers** with fresh nonces in a single pass (`sealWithKey`) and aligns file modification timestamps (`mtime`) across the entire pool.
+* **Zero-Trace Duress Erasure & Timing Equalization:**
+  * A 7-word English passphrase (`84 bits` of entropy) unlocks its container, while a second 7-word duress passphrase immediately overwrites chunk `0` (header, keys, slots, superblocks) with fresh `CSPRNG` bytes without setting any wipe flag, rotates all sibling headers, and scrubs the remaining body in the background (`Dispatchers.IO`).
+  * `MultiUnlockCoordinator` equalizes response latency across all three paths (valid unlock, invalid passphrase with full `Argon2id` derivation, and duress wipe).
+* **Portable External Backups & Standalone PC Decryptor:**
+  * Exporting a container backup (`.bin`) or selective archive (`.trezer`) strips the hardware `Android Keystore` envelope strictly in RAM (zeroing all buffers in `finally` with no temporary disk files), producing standard `AEGS v2` containers compatible with **`TrezerDecryptor.exe`** (`docs/decryptor_gui.py`, `docs/decryptor.py`) or import into another device.
+* **System Isolation & Offline Dictation (`whisper.cpp`):**
+  * `AndroidManifest.xml` contains **no `INTERNET` permission** (the sole permission in the release APK is `RECORD_AUDIO`). Cloud backups, D2D transfers (`data_extraction_rules.xml`), and system `savedInstanceState` are disabled.
+  * Android's system IME is blocked at the Compose level in favor of the built-in `VaultKeyboard`; screenshots are blocked via `FLAG_SECURE`; inactivity over **30 s** or returning from the background within **3 minutes (180 s)** requires a 6-digit PIN overlay (`Argon2id`, 10 attempts max).
+  * Offline speech recognition runs locally via native `whisper.cpp` with `volatile` memory zeroing (`whisper_jni.cpp`), energy-based VAD silence gating, RAM-tier auto-selection (`4 GB` to `12 GB`), and adaptive recording caps (**15 s** for `tiny`/`base`, **30 s** for `small`).
 
 ---
 
-## Сборка из исходников
+## Honest Limitations (Threat Model)
+
+* **Ring Overwrite Beyond `N` Containers:** If all `N` slots are occupied, creating another container overwrites the oldest slot without warning. Always create your primary working container last and keep an external backup.
+* **"Failed Poly1305 = Free Slot" Rule:** Any slot whose envelope fails `Poly1305` authentication (an empty noise slot or flash corruption) is treated as free, because a corrupted ciphertext cannot be distinguished from `CSPRNG` noise without an occupancy flag.
+* **Adversary With a Pre-Coercion Disk Image:** If an adversary already holds a bit-for-bit image of storage captured before coercion, comparing images will reveal that pool files changed (though decryption after chunk `0` overwrite remains impossible).
+* **Factory Reset or App Reinstall:** Destroys the envelope key inside `Android Keystore` irreversibly — local pool data can no longer be decrypted even with the 7-word passphrase. Keep regular external backups.
+* **Forgotten 7-Word Passphrase:** There is no password recovery.
+
+---
+
+## Building from Source
 
 ```bash
 ./gradlew testDebugUnitTest assembleRelease
@@ -59,15 +50,14 @@
 
 ---
 
-## Поддержать проект (Donate)
+## Support & Donate
 
-TREZER — бесплатный проект с открытым исходным кодом без рекламы, трекеров и платных подписок. Если приложение оказалось полезным, вы можете поддержать автора добровольным безвозмездным переводом (дарением) на дальнейшую разработку:
+TREZER is free and open-source software with no ads, trackers, or subscriptions. If you find the project useful, you can support ongoing development with a voluntary donation:
 
-* **Перевод в РФ (СБП / банковская карта):** [Поддержать через CloudTips](https://pay.cloudtips.ru/p/b50c2e41)
+* **Support via CloudTips (SBP / Card):** [https://pay.cloudtips.ru/p/b50c2e41](https://pay.cloudtips.ru/p/b50c2e41)
 
-## Лицензия и контакты
+## License & Contact
 
 Copyright © 2026 **URSco**.
 
-Исходный код распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**.
-По вопросам коммерческого лицензирования (использование в закрытых продуктах без обязательств GPL): **ursco@inbox.ru**.
+Source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. For commercial licensing inquiries (use in proprietary products without GPL obligations): **ursco@inbox.ru**.

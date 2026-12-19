@@ -34,22 +34,18 @@ class CountdownFromScreenOffTest {
         lc.onSessionOpened(dummySession, null, now)
         assertEquals(LockState.Unlocked, lc.currentState())
 
-        // Экран погас на t = 1_000
         lc.onScreenOff(now)
         assertEquals(LockState.ScreenLocked, lc.currentState())
         assertEquals(180, lc.remainingCountdownSeconds(now))
 
-        // На +137 с остаток 43 с
         now += 137_000L
         lc.onTick(now)
         assertEquals(LockState.ScreenLocked, lc.currentState())
         assertEquals(43, lc.remainingCountdownSeconds(now))
 
-        // Ввод PIN сбрасывает отсчёт
         lc.onScreenPinVerified(now)
         assertEquals(LockState.Unlocked, lc.currentState())
 
-        // Снова гашение экрана и выход за 180 с -> CountdownExpired
         lc.onScreenOff(now)
         now += 180_000L
         lc.onTick(now)

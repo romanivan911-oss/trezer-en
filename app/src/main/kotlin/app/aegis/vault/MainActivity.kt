@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_RESUME); super.onResume() }
     override fun onPause() { DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_PAUSE); super.onPause() }
     override fun onStop() { DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_STOP); super.onStop(); lockController.onStop(SystemClock.elapsedRealtime()) }
-    override fun onSaveInstanceState(outState: Bundle) { /* не сохраняем состояние в системный Bundle */ }
+    override fun onSaveInstanceState(outState: Bundle) { /* do not save state in system Bundle */ }
     override fun onDestroy() {
         DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_DESTROY)
         screenOffReceiver?.let { lockController.unregisterScreenOffReceiver(this, it) }; screenOffReceiver = null
@@ -223,7 +223,7 @@ private fun AegisRootScaffold(
                                     whisperEngine.selectPreset(target); activePreset = target; whisperEngine.preload()
                                     val upd = vaultSettings.copy(whisperPresetId = target.id); vaultSettings = upd; appScope.launch(Dispatchers.IO) { session.saveSettings(upd) }
                                     modelError = out.warning; modelHint = null
-                                } else modelError = out.warning ?: "Ошибка импорта модели"
+                                } else modelError = out.warning ?: "Model import failed"
                             }
                         } finally { withContext(Dispatchers.Main) { importingPresetId = null; pendingImportPreset = null }; lockController.isCopyInProgress = false }
                     }
@@ -236,7 +236,7 @@ private fun AegisRootScaffold(
                             val outcome = VaultCopyTarget.copyUnmaskedToUri(ctx, storage, currentFile, uri) { done, tot -> copiedBytes = done; totalBytes = tot }
                             withContext(Dispatchers.Main) {
                                 when (outcome) {
-                                    is VaultCopyOutcome.Success -> { val u = CopyState(System.currentTimeMillis(), session.seq, outcome.result.bytes, true); copyStore.save(u); copyState = u; copyStatus = "Копия проверена (${outcome.result.bytes} байт)" }
+                                    is VaultCopyOutcome.Success -> { val u = CopyState(System.currentTimeMillis(), session.seq, outcome.result.bytes, true); copyStore.save(u); copyState = u; copyStatus = "Backup verified (${outcome.result.bytes} bytes)" }
                                     VaultCopyOutcome.Cancelled -> Unit
                                     is VaultCopyOutcome.Error -> copyError = outcome.message
                                 }
@@ -279,15 +279,15 @@ private fun AegisRootScaffold(
                             val rec = if (pr == WhisperPreset.MAX) (msTok > 0f && msTok < 4.0f) else (pr == WhisperPresets.recommend(ctx))
                             WhisperPresetUi(pr.id, pr.title, pr.quality, pr.wrongModelHint, installedIds.contains(pr.id), activePreset == pr, rec, pr.downloadUrl)
                         },
-                        diskUsageLine = "Занято: ${WhisperModelStore.totalBytes(ctx) / (1024 * 1024)} МБ из 524 МБ",
-                        deviceSpeedLine = WhisperPresets.speedMsPerCtxTok(ctx).let { sp -> if (sp > 0f) String.format(Locale.US, "Скорость: %.2f мс/токен • Фраза 5 с: ~%d мс", sp, WhisperPresets.estimateFiveSecondsMs(ctx)) else "" },
+                        diskUsageLine = "Used: ${WhisperModelStore.totalBytes(ctx) / (1024 * 1024)} MB of 524 MB",
+                        deviceSpeedLine = WhisperPresets.speedMsPerCtxTok(ctx).let { sp -> if (sp > 0f) String.format(Locale.US, "Speed: %.2f ms/token • 5 s phrase: ~%d ms", sp, WhisperPresets.estimateFiveSecondsMs(ctx)) else "" },
                         importingPresetId = importingPresetId, importPct = modelImportPct, modelHint = modelHint, modelError = modelError,
                         onSelectPreset = { id ->
                             val pr = WhisperPreset.byId(id); whisperEngine.selectPreset(pr); activePreset = pr; whisperEngine.preload()
                             val upd = vaultSettings.copy(whisperPresetId = pr.id); vaultSettings = upd; appScope.launch(Dispatchers.IO) { session.saveSettings(upd) }
                             modelError = null; modelHint = null
                         },
-                        onImportPreset = { id -> val pr = WhisperPreset.byId(id); pendingImportPreset = pr; modelHint = "Импорт «${pr.title}»: ${pr.wrongModelHint}"; modelError = null; lockController.onUserActivity(SystemClock.elapsedRealtime()); lockController.isCopyInProgress = true; pickModelLauncher.launch(arrayOf("*/*")) },
+                        onImportPreset = { id -> val pr = WhisperPreset.byId(id); pendingImportPreset = pr; modelHint = "Import '${pr.title}': ${pr.wrongModelHint}"; modelError = null; lockController.onUserActivity(SystemClock.elapsedRealtime()); lockController.isCopyInProgress = true; pickModelLauncher.launch(arrayOf("*/*")) },
                         onDeletePreset = { id -> val pr = WhisperPreset.byId(id); WhisperModelStore.delete(ctx, pr); installedIds = WhisperPreset.all().filter { WhisperModelStore.isInstalled(ctx, it) }.map { it.id }.toSet(); if (activePreset == pr) whisperEngine.free(); modelError = null },
                         onBack = { lockController.onUserActivity(SystemClock.elapsedRealtime()); securitySubScreen = 0 }
                     )

@@ -68,9 +68,9 @@ class WipeCrashTest {
         val header = Header.fromBytes(c0.copyOf(Constants.HEADER))
         val dek = ByteArray(32) { 0x66 }
         listOf(
-            0 to ("основная".toCharArray() to dek),
-            1 to ("резервная".toCharArray() to dek),
-            2 to ("дуресс".toCharArray() to WipeMarker.MARKER)
+            0 to ("primary".toCharArray() to dek),
+            1 to ("backup".toCharArray() to dek),
+            2 to ("duress".toCharArray() to WipeMarker.MARKER)
         ).forEach { (idx, pair) ->
             val (pass, secret) = pair
             val kek = fastKdf.derive(pass, header.salt, header.argon2Params)
@@ -100,8 +100,8 @@ class WipeCrashTest {
         System.arraycopy(hb, 0, c0, 0, Constants.HEADER)
         io.writeChunk(0, c0)
 
-        val session = (Vault.open("основная".toCharArray(), io, fastKdf, xorAead, FixedRandom(21L)) as Vault.OpenResult.Ok).session
-        assertTrue(session.commit(listOf(CommitFile("secret.txt", 1, "секрет".toByteArray(), 100L))) is CommitResult.Ok)
+        val session = (Vault.open("primary".toCharArray(), io, fastKdf, xorAead, FixedRandom(21L)) as Vault.OpenResult.Ok).session
+        assertTrue(session.commit(listOf(CommitFile("secret.txt", 1, "secret".toByteArray(), 100L))) is CommitResult.Ok)
         return io.snapshot() to totalSize
     }
 
@@ -109,12 +109,10 @@ class WipeCrashTest {
     fun `wipe survives power loss at every step and image snapshot never exposes DEK`() {
         val (baseSnapshot, totalSize) = prepareContainer()
 
-        // Проверка свойства «образ не помогает»: снимок контейнера до стирания не открывает данные по дуресс-фразе
         val imageIo = FailingIO(baseSnapshot.mapValuesTo(mutableMapOf()) { it.value.copyOf() }, totalSize, failAtOp = 0)
-        assertTrue(Vault.open("дуресс".toCharArray(), imageIo, fastKdf, xorAead) is Vault.OpenResult.Duress)
-        assertTrue(Vault.open("чужая фраза".toCharArray(), imageIo, fastKdf, xorAead) is Vault.OpenResult.NoLayer)
+        assertTrue(Vault.open("duress".toCharArray(), imageIo, fastKdf, xorAead) is Vault.OpenResult.Duress)
+        assertTrue(Vault.open("wrong phrase".toCharArray(), imageIo, fastKdf, xorAead) is Vault.OpenResult.NoLayer)
 
-        // Эталонный прогон wipe для подсчёта операций
         val probeIo = FailingIO(baseSnapshot.mapValuesTo(mutableMapOf()) { it.value.copyOf() }, totalSize, failAtOp = 0)
         VaultWiper.wipe(probeIo, xorAead, FixedRandom(30L))
         val totalOps = probeIo.opCount
@@ -127,14 +125,12 @@ class WipeCrashTest {
             }
 
             val recoveryIo = FailingIO(crashIo.snapshot(), totalSize, failAtOp = 0)
-            val mainRes = Vault.open("основная".toCharArray(), recoveryIo, fastKdf, xorAead)
-            val duressRes = Vault.open("дуресс".toCharArray(), recoveryIo, fastKdf, xorAead)
+            val mainRes = Vault.open("primary".toCharArray(), recoveryIo, fastKdf, xorAead)
+            val duressRes = Vault.open("duress".toCharArray(), recoveryIo, fastKdf, xorAead)
 
             if (failStep <= 1) {
-                // Обрыв до fsync заголовка: либо старый заголовок цел (Ok), либо заголовок недописан (Corrupt)
                 assertTrue(mainRes is Vault.OpenResult.Ok || mainRes is Vault.OpenResult.Corrupt)
             } else {
-                // После fsync заголовка контейнер мёртв для всех фраз, а дописывание стирания завершается штатно
                 assertTrue(mainRes is Vault.OpenResult.Wiped)
                 assertTrue(duressRes is Vault.OpenResult.Wiped)
                 var finished = false

@@ -58,18 +58,16 @@ class WipeTest {
         val io = MemoryIO(totalChunks = 6)
         val c0 = ByteArray(Constants.CHUNK).also { System.arraycopy(file.readBytes(), 0, it, 0, Constants.HEADER) }
 
-        val mainPass = "основная фраза".toCharArray()
-        val duressPass = "дуресс фраза".toCharArray()
+        val mainPass = "primary passphrase".toCharArray()
+        val duressPass = "duress passphrase".toCharArray()
         sealSlot(c0, 0, mainPass, ByteArray(32) { 0x77 })
         sealSlot(c0, 2, duressPass, WipeMarker.MARKER)
         val hb = c0.copyOf(Constants.HEADER).also { Vault.writeHeaderCrc(it) }
         System.arraycopy(hb, 0, c0, 0, Constants.HEADER)
         io.writeChunk(0, c0)
 
-        // Ввод дуресс-фразы возвращает OpenResult.Duress
         assertTrue(Vault.open(duressPass, io, fastKdf, xorAead) is Vault.OpenResult.Duress)
 
-        // Выполняем стирание
         var deleted = false
         val progressSteps = mutableListOf<Float>()
         val dek = ByteArray(32) { 0x77 }
@@ -86,7 +84,6 @@ class WipeTest {
         assertEquals(1.0f, progressSteps.last())
         assertTrue(dek.all { it == 0.toByte() })
 
-        // После стирания ни основная, ни дуресс-фраза не открывают контейнер — возвращается OpenResult.Wiped
         assertTrue(Vault.open(mainPass, io, fastKdf, xorAead) is Vault.OpenResult.Wiped)
         assertTrue(Vault.open(duressPass, io, fastKdf, xorAead) is Vault.OpenResult.Wiped)
     }

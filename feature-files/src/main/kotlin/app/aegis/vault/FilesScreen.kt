@@ -38,9 +38,9 @@ private fun newFileError(raw: String, existing: List<VaultFileItem>): String? {
     val dot = normalized.lastIndexOf('.')
     val ext = if (dot > 0) normalized.substring(dot + 1) else ""
     return when {
-        dot <= 0 || !allowedExtension(ext) -> "Расширение только .txt или .md"
-        normalized.length > MAX_FILE_NAME -> "Слишком длинное имя (до $MAX_FILE_NAME знаков)"
-        existing.any { it.name.equals(normalized, ignoreCase = true) } -> "Файл с таким именем уже есть"
+        dot <= 0 || !allowedExtension(ext) -> "Only .txt or .md extensions allowed"
+        normalized.length > MAX_FILE_NAME -> "Name is too long (max $MAX_FILE_NAME chars)"
+        existing.any { it.name.equals(normalized, ignoreCase = true) } -> "A file with this name already exists"
         else -> null
     }
 }
@@ -50,9 +50,9 @@ private fun renameError(raw: String, currentName: String?, existing: List<VaultF
     val dot = normalized.lastIndexOf('.')
     val ext = if (dot > 0) normalized.substring(dot + 1) else ""
     return when {
-        dot <= 0 || !allowedExtension(ext) -> "Расширение только .txt или .md"
-        normalized.length > MAX_FILE_NAME -> "Слишком длинное имя (до $MAX_FILE_NAME знаков)"
-        normalized != currentName && existing.any { it.name.equals(normalized, ignoreCase = true) } -> "Файл с таким именем уже есть"
+        dot <= 0 || !allowedExtension(ext) -> "Only .txt or .md extensions allowed"
+        normalized.length > MAX_FILE_NAME -> "Name is too long (max $MAX_FILE_NAME chars)"
+        normalized != currentName && existing.any { it.name.equals(normalized, ignoreCase = true) } -> "A file with this name already exists"
         else -> null
     }
 }
@@ -106,15 +106,15 @@ fun FilesScreen(
                     InputKind.NewFile -> when (val res = filesCoordinator.createEmpty(normalizeNewFileName(value), System.currentTimeMillis())) {
                         is FileOpResult.Success -> { uiState = filesCoordinator.state(); searchCoordinator.rebuildIndex() }
                         is FileOpResult.ValidationError -> statusError = res.reason
-                        FileOpResult.OutOfSpace -> statusError = "Недостаточно места в контейнере"
+                        FileOpResult.OutOfSpace -> statusError = "Not enough space in container"
                         FileOpResult.NotFound -> Unit
                     }
                     InputKind.Rename -> request.target?.let { target ->
                         when (val res = filesCoordinator.renameDocument(target.name, normalizeNewFileName(value), System.currentTimeMillis())) {
                             is FileOpResult.Success -> { uiState = filesCoordinator.state(); searchCoordinator.rebuildIndex() }
                             is FileOpResult.ValidationError -> statusError = res.reason
-                            FileOpResult.OutOfSpace -> statusError = "Недостаточно места"
-                            FileOpResult.NotFound -> statusError = "Файл уже не существует"
+                            FileOpResult.OutOfSpace -> statusError = "Not enough space"
+                            FileOpResult.NotFound -> statusError = "File no longer exists"
                         }
                     }
                 }
@@ -127,9 +127,9 @@ fun FilesScreen(
     TrezerGearsBackground(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Документы (${uiState.files.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+                Text("Notes (${uiState.files.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
                 Text(
-                    "Помощь",
+                    "Help",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = TrezerColors.NeonLilac,
@@ -137,22 +137,22 @@ fun FilesScreen(
                     modifier = Modifier.clickable { onUserActivity(); onOpenHelp() }.padding(horizontal = 8.dp)
                 )
                 IconButton(onClick = { searchCoordinator.onContainerLocked(); onLockVault() }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Lock, contentDescription = "Заблокировать хранилище", tint = Color.White)
+                    Icon(Icons.Default.Lock, contentDescription = "Lock vault", tint = Color.White)
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { onUserActivity(); onOpenSecurity() }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Ключи", maxLines = 1) }
-                OutlinedButton(onClick = { onUserActivity(); onOpenBackup() }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Копия", maxLines = 1) }
+                OutlinedButton(onClick = { onUserActivity(); onOpenSecurity() }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Keys", maxLines = 1) }
+                OutlinedButton(onClick = { onUserActivity(); onOpenBackup() }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Backup", maxLines = 1) }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { onUserActivity(); onOpenTransfer() }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Выгрузка", maxLines = 1) }
-                OutlinedButton(onClick = { onUserActivity(); input = InputRequest(InputKind.NewFile, "Новый документ", "", "Имя файла. Расширение .txt или .md") }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("+ Файл", maxLines = 1) }
+                OutlinedButton(onClick = { onUserActivity(); onOpenTransfer() }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Transfer", maxLines = 1) }
+                OutlinedButton(onClick = { onUserActivity(); input = InputRequest(InputKind.NewFile, "New note", "", "File name (.txt or .md)") }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("+ Note", maxLines = 1) }
             }
             if (uiState.showStaleBanner) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Файл мог быть изменён на другом устройстве", modifier = Modifier.weight(1f))
-                        TextButton(onClick = { filesCoordinator.dismissStaleBanner(); uiState = filesCoordinator.state() }) { Text("Скрыть") }
+                        Text("Vault file may have been modified on another device", modifier = Modifier.weight(1f))
+                        TextButton(onClick = { filesCoordinator.dismissStaleBanner(); uiState = filesCoordinator.state() }) { Text("Dismiss") }
                     }
                 }
             }
@@ -162,7 +162,7 @@ fun FilesScreen(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Поиск в памяти (BM25)", color = TrezerColors.NeonLilac, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1)
+                Text("In-memory search (BM25)", color = TrezerColors.NeonLilac, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1)
             }
             if (statusError != null) Text(statusError!!, color = TrezerColors.ErrorRed)
             run {
@@ -171,18 +171,18 @@ fun FilesScreen(
                         item {
                             Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Пока нет документов", fontWeight = FontWeight.SemiBold, color = TrezerColors.TextPrimary)
-                                    Text("Нажмите «+ Файл», чтобы создать первый", color = TrezerColors.TextCaption)
+                                    Text("No notes yet", fontWeight = FontWeight.SemiBold, color = TrezerColors.TextPrimary)
+                                    Text("Tap \"+ Note\" to create your first note", color = TrezerColors.TextCaption)
                                 }
                             }
                         }
                     } else items(uiState.files, key = { it.id }) { item ->
                         Card(modifier = Modifier.fillMaxWidth().clickable { onUserActivity(); onOpenDocument(item) }) {
                             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) { Text(item.name, fontWeight = FontWeight.SemiBold); Text("${item.sizeBytes} Б • ${item.format}", style = MaterialTheme.typography.bodySmall) }
+                                Column(Modifier.weight(1f)) { Text(item.name, fontWeight = FontWeight.SemiBold); Text("${item.sizeBytes} B • ${item.format}", style = MaterialTheme.typography.bodySmall) }
                                 Row {
-                                    TextButton(onClick = { onUserActivity(); input = InputRequest(InputKind.Rename, "Переименовать", item.name, "Имя файла. Расширение .txt или .md", item) }) { Text("Имя") }
-                                    TextButton(onClick = { onUserActivity(); if (filesCoordinator.deleteDocument(item.name) is FileOpResult.Success) { uiState = filesCoordinator.state(); searchCoordinator.rebuildIndex() } }) { Text("Удалить") }
+                                    TextButton(onClick = { onUserActivity(); input = InputRequest(InputKind.Rename, "Rename", item.name, "File name (.txt or .md)", item) }) { Text("Rename") }
+                                    TextButton(onClick = { onUserActivity(); if (filesCoordinator.deleteDocument(item.name) is FileOpResult.Success) { uiState = filesCoordinator.state(); searchCoordinator.rebuildIndex() } }) { Text("Delete") }
                                 }
                             }
                         }

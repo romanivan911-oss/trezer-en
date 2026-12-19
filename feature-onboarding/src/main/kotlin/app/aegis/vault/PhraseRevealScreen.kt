@@ -71,8 +71,8 @@ fun PhraseRevealScreen(
             }
         }
         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TrezerSecondaryButton(text = "Назад", onClick = onPrevWord, modifier = Modifier.weight(1f))
-            TrezerPrimaryButton(text = if (safeIndex < words.lastIndex) "Следующее слово" else "Продолжить", onClick = onNextWord, modifier = Modifier.weight(1f))
+            TrezerSecondaryButton(text = "Back", onClick = onPrevWord, modifier = Modifier.weight(1f))
+            TrezerPrimaryButton(text = if (safeIndex < words.lastIndex) "Next word" else "Continue", onClick = onNextWord, modifier = Modifier.weight(1f))
         }
     }
 }

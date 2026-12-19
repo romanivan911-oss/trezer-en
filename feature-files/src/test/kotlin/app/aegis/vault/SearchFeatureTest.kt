@@ -31,18 +31,18 @@ class SearchFeatureTest {
         )
 
         val files = FilesCoordinator(session, capacityBytes = 16L * 1024 * 1024)
-        files.importDocument("договор.txt", "Аренда склада на один год".toByteArray(Charsets.UTF_8), 100L)
-        files.importDocument("список.md", "Купить хлеб и молоко".toByteArray(Charsets.UTF_8), 200L)
+        files.importDocument("contract.txt", "Warehouse lease for one year".toByteArray(Charsets.UTF_8), 100L)
+        files.importDocument("list.md", "Buy bread and milk".toByteArray(Charsets.UTF_8), 200L)
 
         val search = SearchCoordinator(session)
         search.rebuildIndex()
 
-        val hits = search.search("аренды склада")
+        val hits = search.search("warehouse leases")
         assertEquals(1, hits.size)
-        assertEquals("договор.txt", hits.first().name)
+        assertEquals("contract.txt", hits.first().name)
 
-        // При блокировке контейнера индекс полностью очищается из памяти
+        // On container lock the index is completely wiped from memory
         search.onContainerLocked()
-        assertTrue(search.search("аренда").isEmpty())
+        assertTrue(search.search("lease").isEmpty())
     }
 }

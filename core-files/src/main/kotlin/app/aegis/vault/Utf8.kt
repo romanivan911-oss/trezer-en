@@ -16,11 +16,11 @@ object Utf8 {
         val result = decoder.decode(byteBuffer, charBuffer, true)
         if (result.isError) {
             val pos = byteBuffer.position()
-            throw IllegalArgumentException("Невалидная последовательность UTF-8 в позиции: $pos")
+            throw IllegalArgumentException("Invalid UTF-8 sequence at position: $pos")
         }
         val flushResult = decoder.flush(charBuffer)
         if (flushResult.isError) {
-            throw IllegalArgumentException("Незавершённая последовательность UTF-8 в позиции: ${byteBuffer.position()}")
+            throw IllegalArgumentException("Incomplete UTF-8 sequence at position: ${byteBuffer.position()}")
         }
         charBuffer.flip()
         return charBuffer.toString()

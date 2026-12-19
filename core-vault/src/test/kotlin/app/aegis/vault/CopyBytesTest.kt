@@ -25,7 +25,7 @@ class CopyBytesTest {
             val out = ByteArrayOutputStream(sizeBytes)
             val progressLog = mutableListOf<Pair<Long, Long>>()
             val res = VaultCopier.copy(tempFile, out) { copied, total ->
-                assertTrue(copied in 0..total, "Прогресс $copied вышел за пределы $total")
+                assertTrue(copied in 0..total, "Progress $copied exceeded $total")
                 progressLog.add(copied to total)
             }
 

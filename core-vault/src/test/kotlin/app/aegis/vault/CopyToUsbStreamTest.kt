@@ -11,7 +11,7 @@ class CopyToUsbStreamTest {
     fun `step 23_30 slow usb stream completes 100 percent without timeouts and unlocks only after close`() {
         val srcFile = File.createTempFile("aegis_usb_src_", ".bin")
         try {
-            val payload = FixedRandom(3030L).bytes(320 * 1024) // 5 блоков по 64 КиБ
+            val payload = FixedRandom(3030L).bytes(320 * 1024)
             srcFile.writeBytes(payload)
 
             val backing = ByteArrayOutputStream(payload.size)
@@ -26,7 +26,7 @@ class CopyToUsbStreamTest {
                 }
                 override fun write(b: ByteArray, off: Int, len: Int) {
                     assertFalse(closed)
-                    Thread.sleep(5L) // эмуляция задержки 5 мс на блок OTG-флешки
+                    Thread.sleep(5L)
                     backing.write(b, off, len)
                 }
                 override fun close() {
@@ -42,7 +42,7 @@ class CopyToUsbStreamTest {
                     assertEquals(payload.size.toLong(), total)
                 }
             }
-            assertTrue(closed, "Поток должен быть закрыт строго до снятия флага блокировки UI")
+            assertTrue(closed, "Stream must be closed strictly before clearing UI lock flag")
             inProgress = false
 
             assertFalse(inProgress)

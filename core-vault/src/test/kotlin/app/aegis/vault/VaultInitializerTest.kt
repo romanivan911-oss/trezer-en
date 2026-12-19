@@ -42,9 +42,9 @@ class VaultInitializerTest {
     @Test
     fun `initialize creates valid 16MiB container openable by primary and secondary pass and duress triggers Duress`() {
         val io = MemoryIO()
-        val primary = "абажур багаж вагон газета даль ежик жаба".toCharArray()
-        val backup = "забава забор завод загадка задача закат закон".toCharArray()
-        val duress = "егерь единица ежевика ежик езда елка енот".toCharArray()
+        val primary = "abacus abdomen abide abiding ability ablaze able".toCharArray()
+        val backup = "aboard abolish abound about above absent absorb".toCharArray()
+        val duress = "abstract absurd abuse academic academy accent accept".toCharArray()
         val progress = mutableListOf<Int>()
 
         VaultInitializer.initialize(

@@ -25,8 +25,8 @@ class ManualLockClearsClipboardTest {
     @Test
     fun `step 18B_23 manual lock clears clipboard after wiping DEK and BM25`() {
         val clipboard = FakeClipboardManager()
-        clipboard.setPrimaryClip("конфиденциальный фрагмент текста")
-        assertEquals("конфиденциальный фрагмент текста", clipboard.getPrimaryClip())
+        clipboard.setPrimaryClip("confidential text snippet")
+        assertEquals("confidential text snippet", clipboard.getPrimaryClip())
 
         val events = mutableListOf<String>()
         val dek = ByteArray(32) { 0x42 }
@@ -46,20 +46,20 @@ class ManualLockClearsClipboardTest {
         )
 
         val bm25 = Bm25Index().apply {
-            build(listOf(FileDoc("1", "doc.md", Format.MD, "секрет", 10L, 10L)))
+            build(listOf(FileDoc("1", "doc.md", Format.MD, "secret", 10L, 10L)))
         }
 
         val controller = LockController(
             myPid = 1000,
             processKiller = { pid -> events.add("kill:$pid") },
             onClearSearchIndex = {
-                assertTrue(dek.all { it == 0.toByte() }, "DEK должен быть обнулён ДО очистки BM25")
+                assertTrue(dek.all { it == 0.toByte() }, "DEK must be zeroed BEFORE clearing BM25")
                 bm25.clear()
                 events.add("bm25_cleared")
             },
             onClearClipboard = {
-                assertTrue(dek.all { it == 0.toByte() }, "DEK должен быть обнулён ДО очистки клипборда")
-                assertEquals(0, bm25.docCount(), "BM25 должен быть очищен ДО клипборда")
+                assertTrue(dek.all { it == 0.toByte() }, "DEK must be zeroed BEFORE clearing clipboard")
+                assertEquals(0, bm25.docCount(), "BM25 must be cleared BEFORE clipboard")
                 clipboard.clearPrimaryClip()
                 events.add("clipboard_cleared")
             },
@@ -68,10 +68,8 @@ class ManualLockClearsClipboardTest {
         controller.registerLlmProcess(2000)
         controller.onSessionOpened(session, null, nowMs = 1_000L)
 
-        // Ручная блокировка
         controller.lockNow(LockReason.Manual)
 
-        // Клипборд пуст, порядок шагов обнуления соблюдён
         assertNull(clipboard.getPrimaryClip())
         assertTrue(dek.all { it == 0.toByte() })
         assertEquals(listOf("bm25_cleared", "clipboard_cleared", "shm_closed", "kill:2000"), events)

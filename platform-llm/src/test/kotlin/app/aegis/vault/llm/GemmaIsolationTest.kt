@@ -12,7 +12,7 @@ class GemmaIsolationTest {
             File("src/main/AndroidManifest.xml")
         ).first { it.exists() }.readText(Charsets.UTF_8)
 
-        assertFalse("android.permission.INTERNET" in manifest, "Модуль :llm не должен запрашивать INTERNET")
+        assertFalse("android.permission.INTERNET" in manifest, "Module :llm must not request INTERNET")
         assertTrue(manifest.contains("app.aegis.vault.llm.GemmaService"))
         assertTrue(manifest.contains("exported=\"false\""))
         assertTrue(manifest.contains("process=\":llm\""))

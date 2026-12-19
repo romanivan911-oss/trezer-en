@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Автономный декриптор контейнеров Aegis Vault v2 для домашнего ПК."""
+"""Standalone offline decryptor for TREZER / Aegis Vault v2 containers on desktop PCs."""
 
 import argparse
 import datetime
@@ -19,7 +19,7 @@ try:
     from nacl.bindings import crypto_aead_xchacha20poly1305_ietf_decrypt
 except ImportError as exc:
     sys.stderr.write(
-        "Отсутствуют зависимости. Установите их командой:\n"
+        "Missing dependencies. Install them with:\n"
         "  pip install argon2-cffi pynacl\n"
     )
     raise SystemExit(1) from exc
@@ -46,7 +46,7 @@ def normalize_phrase(raw: str) -> bytes:
     words = []
     for token in nfc.strip().split():
         cleaned = "".join(
-            ("е" if ch == "ё" else ch)
+            ch
             for ch in token.lower()
             if ch != "-" and not ch.isspace()
         )
@@ -73,21 +73,21 @@ def chunk_aad(geom_hash: bytes, index: int) -> bytes:
 
 def parse_header(hb: bytes) -> dict:
     if len(hb) < HEADER_SIZE:
-        raise ValueError("Файл повреждён: размер меньше 8192 байт")
+        raise ValueError("Corrupted file: size is smaller than 8192 bytes")
     if hb[0:4] != MAGIC:
-        raise ValueError("Неверная сигнатура контейнера (ожидалось AEGS)")
+        raise ValueError("Invalid container magic (expected AEGS)")
     version = struct.unpack("<I", hb[4:8])[0]
     if version != FORMAT_VERSION:
-        raise ValueError(f"Неподдерживаемая версия формата: {version}")
+        raise ValueError(f"Unsupported format version: {version}")
     expected_crc = struct.unpack("<I", hb[CRC_AT:CRC_AT + 4])[0]
     actual_crc = crc32_le(hb[0:CRC_AT])
     if actual_crc != expected_crc:
-        raise ValueError("Контрольная сумма заголовка (CRC-32) не совпадает")
+        raise ValueError("Header checksum (CRC-32) mismatch")
 
     geom_hash = hb[24:56]
     calc_geom = hashlib.sha256(hb[0:24] + hb[88:128]).digest()
     if geom_hash != calc_geom:
-        raise ValueError("Хеш геометрии заголовка (geomHash) повреждён")
+        raise ValueError("Header geometry hash (geomHash) corrupted")
 
     salt = hb[56:72]
     m_kib, t_iter, p_par = struct.unpack("<III", hb[72:84])
@@ -139,7 +139,7 @@ def pick_latest_superblock(sb_a_raw: bytes, sb_b_raw: bytes) -> dict:
         return a
     if b is not None:
         return b
-    raise ValueError("Оба суперблока повреждены (ошибка CRC-32)")
+    raise ValueError("Both superblocks are corrupted (CRC-32 error)")
 
 
 def unwrap_dek(header: dict, phrase_bytes: bytes) -> bytes:
@@ -168,11 +168,11 @@ def unwrap_dek(header: dict, phrase_bytes: bytes) -> bytes:
             except Exception:
                 continue
             if plain == WIPE_MARKER:
-                raise PermissionError("Эта фраза не открывает данные (активирован дуресс-маркер)")
+                raise PermissionError("This passphrase does not unlock data (duress marker triggered)")
             if found_dek is None:
                 found_dek = plain
         if found_dek is None:
-            raise ValueError("Неверная фраза: ни один слот не расшифрован")
+            raise ValueError("Invalid passphrase: no slot could be decrypted")
         return found_dek
     finally:
         for i in range(len(kek)):
@@ -181,19 +181,19 @@ def unwrap_dek(header: dict, phrase_bytes: bytes) -> bytes:
 
 def decode_index(raw: bytes) -> list[dict]:
     if len(raw) < 13:
-        raise ValueError("Повреждённый индекс: слишком короткий буфер")
+        raise ValueError("Corrupted index: buffer too short")
     magic, ver, count = struct.unpack("<IBI", raw[0:9])
     if magic != INDEX_MAGIC or ver not in (INDEX_VERSION_V1, INDEX_VERSION):
-        raise ValueError("Неверный заголовок индекса AIDX")
+        raise ValueError("Invalid AIDX index header")
     pos = 9
     entries = []
     for _ in range(count):
         if pos + 10 > len(raw):
-            raise ValueError("Выход за границы индекса при чтении записи")
+            raise ValueError("Index out of bounds while reading entry")
         doc_id, name_len = struct.unpack("<QH", raw[pos : pos + 10])
         pos += 10
         if pos + name_len + 5 > len(raw):
-            raise ValueError("Выход за границы индекса при чтении имени")
+            raise ValueError("Index out of bounds while reading file name")
         name = raw[pos : pos + name_len].decode("utf-8")
         pos += name_len
         fmt = raw[pos]
@@ -201,13 +201,13 @@ def decode_index(raw: bytes) -> list[dict]:
         chunk_count = struct.unpack("<I", raw[pos : pos + 4])[0]
         pos += 4
         if pos + chunk_count * 4 + 17 > len(raw):
-            raise ValueError("Выход за границы индекса при чтении чанков")
+            raise ValueError("Index out of bounds while reading chunks")
         chunks = list(struct.unpack(f"<{chunk_count}I", raw[pos : pos + chunk_count * 4]))
         pos += chunk_count * 4
         nonces = []
         if ver == INDEX_VERSION:
             if pos + chunk_count * 24 + 17 > len(raw):
-                raise ValueError("Выход за границы индекса при чтении nonce")
+                raise ValueError("Index out of bounds while reading nonce")
             for _ in range(chunk_count):
                 nonces.append(raw[pos : pos + 24])
                 pos += 24
@@ -239,7 +239,7 @@ def read_decrypted_index(f, header: dict, sb: dict, dek: bytes) -> list[dict]:
         f.seek(ci * CHUNK_SIZE)
         cipher = f.read(CHUNK_SIZE)
         if len(cipher) != CHUNK_SIZE:
-            raise ValueError(f"Неполный чанк индекса #{ci}")
+            raise ValueError(f"Truncated index chunk #{ci}")
         cand = sb.get("nonces", [])[k] if k < len(sb.get("nonces", [])) else b""
         idx_nonce = cand if len(cand) == 24 and any(b != 0 for b in cand) else derive_chunk_nonce(header["base_nonce"], ci)
         opened = crypto_aead_xchacha20poly1305_ietf_decrypt(
@@ -253,10 +253,10 @@ def read_decrypted_index(f, header: dict, sb: dict, dek: bytes) -> list[dict]:
         offset += n
     payload_len = struct.unpack("<I", buf[0:4])[0]
     if payload_len > offset - 4:
-        raise ValueError("Некорректная длина полезной нагрузки индекса")
+        raise ValueError("Invalid index payload length")
     encoded = bytes(buf[4 : 4 + payload_len])
     if hashlib.sha256(encoded).digest() != sb["bitmap_hash"]:
-        raise ValueError("Несовпадение bitmapHash индекса")
+        raise ValueError("Index bitmapHash mismatch")
     return decode_index(encoded)
 
 
@@ -283,15 +283,15 @@ def read_document_bytes(f, header: dict, entry: dict, dek: bytes) -> bytes:
 
 def print_no_args_guide() -> None:
     print(
-        "Aegis Vault Decryptor — автономная расшифровка копии контейнера на вашем ПК.\n\n"
-        "Что нужно передать:\n"
-        "  --vault <путь_к_vault.bin>   Путь к скопированному с телефона контейнеру\n"
-        "  --out <папка_назначения>     Каталог для сохранения .md файлов\n"
-        "  --new-only                   Выгружать только новые и изменённые файлы (рекомендуется)\n"
-        "  --diff                       Сохранять новые абзацы в отдельный файл <имя>-новое-<дата>.md\n"
-        "  --list                       Показать список документов без расшифровки содержимого\n\n"
-        "Фраза из 7 слов запрашивается интерактивно без отображения на экране.\n"
-        "Пример:\n"
+        "TREZER Decryptor — offline decryption of your vault backup on a PC.\n\n"
+        "Required & optional arguments:\n"
+        "  --vault <path_to_vault.bin>  Path to the container copied from your phone\n"
+        "  --out <output_dir>           Directory to save decrypted notes\n"
+        "  --new-only                   Export only new and modified files (recommended)\n"
+        "  --diff                       Save added paragraphs to <name>-new-<date>.md\n"
+        "  --list                       List documents without decrypting contents\n\n"
+        "The 7-word passphrase is prompted interactively without echoing on screen.\n"
+        "Example:\n"
         "  python decryptor.py --vault vault-2026-12-15-seq001.bin --out ~/notes --new-only"
     )
 
@@ -300,10 +300,10 @@ def obtain_phrase(use_stdin: bool) -> bytearray:
     if use_stdin:
         raw = sys.stdin.buffer.readline().decode("utf-8")
     else:
-        raw = getpass.getpass("Введите фразу из 7 слов: ")
+        raw = getpass.getpass("Enter 7-word passphrase: ")
     norm = normalize_phrase(raw)
     if not norm:
-        raise ValueError("Фраза не может быть пустой")
+        raise ValueError("Passphrase cannot be empty")
     return bytearray(norm)
 
 
@@ -331,16 +331,16 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="decryptor.py", add_help=True)
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
-    parser.add_argument("--vault", type=Path, required=True, help="Путь к файлу контейнера")
-    parser.add_argument("--out", type=Path, help="Папка вывода")
-    parser.add_argument("--new-only", action="store_true", help="Писать только новые и изменённые главы")
-    parser.add_argument("--diff", action="store_true", help="Сохранять добавленные абзацы в *-новое-<дата>.md")
-    parser.add_argument("--list", action="store_true", help="Показать список документов без расшифровки")
-    parser.add_argument("--phrase-stdin", action="store_true", help="Читать фразу из stdin")
+    parser.add_argument("--vault", type=Path, required=True, help="Path to container file")
+    parser.add_argument("--out", type=Path, help="Output directory")
+    parser.add_argument("--new-only", action="store_true", help="Write only new and modified files")
+    parser.add_argument("--diff", action="store_true", help="Save added paragraphs to *-new-<date>.md")
+    parser.add_argument("--list", action="store_true", help="List documents without decrypting")
+    parser.add_argument("--phrase-stdin", action="store_true", help="Read passphrase from stdin")
     args = parser.parse_args(argv)
 
     if not args.list and args.out is None:
-        sys.stderr.write("Ошибка: укажите --out <папка> или --list\n")
+        sys.stderr.write("Error: specify --out <dir> or --list\n")
         return 1
 
     phrase_buf = None
@@ -357,10 +357,10 @@ def main(argv: list[str] | None = None) -> int:
 
             entries = read_decrypted_index(f, header, sb, bytes(dek_buf))
             if args.list:
-                print(f"Контейнер seq={sb['seq']}, документов: {len(entries)}")
+                print(f"Container seq={sb['seq']}, documents: {len(entries)}")
                 for e in entries:
                     dt = datetime.datetime.fromtimestamp(e["updated_at"] / 1000.0).strftime("%Y-%m-%d %H:%M")
-                    print(f"  - {e['name']} ({e['size_bytes']} байт, {dt})")
+                    print(f"  - {e['name']} ({e['size_bytes']} bytes, {dt})")
                 return 0
 
             out_root: Path = args.out
@@ -394,7 +394,7 @@ def main(argv: list[str] | None = None) -> int:
                     new_txt = raw_doc.decode("utf-8")
                     diff_txt = extract_new_paragraphs(old_txt, new_txt)
                     if diff_txt:
-                        diff_file = target_dir / f"{stem}-новое-{date_folder}.md"
+                        diff_file = target_dir / f"{stem}-new-{date_folder}.md"
                         diff_file.write_text(diff_txt + "\n", encoding="utf-8")
 
                 target_file.write_bytes(raw_doc)
@@ -405,10 +405,10 @@ def main(argv: list[str] | None = None) -> int:
                 json.dumps({"seq": sb["seq"], "docs": next_docs}, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
-            print(f"Готово: записано файлов: {written} (seq={sb['seq']})")
+            print(f"Done: files written: {written} (seq={sb['seq']})")
             return 0
     except Exception as exc:
-        sys.stderr.write(f"Ошибка: {exc}\n")
+        sys.stderr.write(f"Error: {exc}\n")
         return 1
     finally:
         if phrase_buf is not None:

@@ -27,29 +27,29 @@ fun WelcomeScreen(onStartCreate: () -> Unit) {
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Трейзер", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary)
-            Text("Автономное зашифрованное хранилище", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = TrezerColors.TextCaption)
+            Text("TREZER EN", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary)
+            Text("Offline encrypted vault", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = TrezerColors.TextCaption)
             Spacer(Modifier.height(4.dp))
-            Text("Всё, что вы напишете, лежит в одном зашифрованном файле на этом телефоне. Ни аккаунта, ни сервера, ни синхронизации: у приложения нет разрешения на интернет, и оно его не запрашивает. Единственное разрешение—микрофон, для диктовки голосом.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
-            Text("Ключ не хранится нигде. Он выводится из фразы из семи слов, которую вы получите на следующем шаге. Фраза существует только на бумаге, которую вы запишете или напечатаете: в приложении её нет, и мы не сможем её восстановить.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
+            Text("Everything you write stays in an encrypted pool on this phone. No account, no server, no sync: the app has no Internet permission and never asks for it. The only permission is the microphone, used for offline voice dictation.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
+            Text("Your key is never stored anywhere. It is derived from a seven-word passphrase generated on the next step. The passphrase exists only on the paper you write down or print: the app does not keep it and cannot recover it.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Если фраза потеряна, контейнер не открыть ничем. ") }
-                    append("Восстановления нет—это не упущение, а условие, при котором шифрование вообще имеет смысл. Семь слов—это 84 бита: перебрать их нереально, а угадать невозможно.")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("If the passphrase is lost, the container cannot be opened by anyone. ") }
+                    append("There is no recovery—that is not an oversight, it is the condition under which encryption actually means something. Seven words provide 84 bits of entropy: brute-forcing is infeasible and guessing is impossible.")
                 },
                 fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary, modifier = Modifier.padding(vertical = 4.dp)
             )
-            Text("Данные шифруются XChaCha20-Poly1305, ключ выводится из фразы через Argon2id. Прочность всей схемы равна прочности вашей фразы и вашей привычке запирать телефон.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
-            Text("Чего приложение не делает: не отправляет ничего в сеть, не показывает превью заметок в «недавних», не допускает скриншотов, не хранит копий в облаке и не просит аккаунт.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
-            Text("Что дальше: вы получите фразу, проверите семь слов из неё и создадите хранилище. Около минуты.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
+            Text("Data is encrypted with XChaCha20-Poly1305 and the key is derived via Argon2id. The strength of the whole scheme equals the strength of your passphrase and your habit of locking your phone.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
+            Text("What the app never does: never sends anything over the network, never shows note previews in Recents, blocks screenshots, keeps no cloud backups, and never asks for an account.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
+            Text("What comes next: you will receive a passphrase, verify its seven words, and create your vault. It takes about a minute.", fontSize = 15.sp, lineHeight = 21.sp, color = TrezerColors.TextPrimary)
         }
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TrezerPrimaryButton(text = "Создать хранилище", onClick = onStartCreate)
-            Text("Фраза будет показана один раз. Запишите её или распечатайте карту", fontSize = 13.sp, color = TrezerColors.TextCaption, textAlign = TextAlign.Center)
+            TrezerPrimaryButton(text = "Create vault", onClick = onStartCreate)
+            Text("The passphrase will be shown once. Write it down or print the card", fontSize = 13.sp, color = TrezerColors.TextCaption, textAlign = TextAlign.Center)
         }
     }
 }

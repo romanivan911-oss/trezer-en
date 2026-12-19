@@ -33,18 +33,14 @@ class PoolV3SecurityTest {
         val env2 = HeaderEnvelope.seal(plain, fileIndex = 0, provider = provider, aead = aead, random = random)
 
         assertEquals(Constants.ENVELOPE_TOTAL_SIZE, env1.size)
-        // Нет открытого MAGIC "AEGS" и не проходит открытый CRC32
         assertFalse(String(env1, Charsets.ISO_8859_1).contains("AEGS"))
         assertFalse(Vault.verifyHeaderCrc(env1.copyOfRange(0, Constants.HEADER)))
 
-        // Свежий nonce на каждую запись: XOR двух снимков не даёт нулей на позиции MAGIC (24..27)
         val xorMagic = (24..27).map { env1[it].toInt() xor env2[it].toInt() }
         assertTrue(xorMagic.any { it != 0 })
 
-        // Перестановка заголовка в другой слот (fileIndex = 1) отклоняется Poly1305
         assertNull(HeaderEnvelope.openOrNull(env1, fileIndex = 1, provider = provider, aead = aead))
 
-        // Валидный индекс открывается точно
         val opened = HeaderEnvelope.openOrNull(env1, fileIndex = 0, provider = provider, aead = aead)
         assertNotNull(opened)
         assertEquals("AEGS", String(opened!!.copyOfRange(0, 4), Charsets.UTF_8))
@@ -57,22 +53,19 @@ class PoolV3SecurityTest {
             val provA = SoftwarePoolKeyProvider(ByteArray(32) { 0x11 })
             val storage = MultiVaultStorage(dir, kdf = kdf, aead = aead, random = random, keyProvider = provA, slotMiB = 16)
 
-            // 1. Инициализация пула на 3 места + проверка докачки после имитации обрыва
             storage.initializePool(slotCount = 3)
             val files = storage.listVaultFiles()
             assertEquals(3, files.size)
             assertTrue(storage.isPoolInitialized(3))
             assertEquals(3, storage.freeSlotIndices().size)
 
-            // Все 3 пустых места неотличимы от шума
             for (f in files) {
                 val head = f.readBytes().copyOfRange(0, 64)
                 assertFalse(String(head, Charsets.ISO_8859_1).contains("AEGS"))
             }
 
-            // 2. Создание двух контейнеров: свободные места уменьшаются с 3 до 1, число файлов остаётся 3
-            val w1 = listOf("абрикос", "барабан", "вагон", "газета", "дерево", "ежевика", "журнал").map { it.toCharArray() }
-            val w2 = listOf("завод", "игла", "камень", "лампа", "машина", "народ", "облако").map { it.toCharArray() }
+            val w1 = listOf("abacus", "abdomen", "abide", "abiding", "ability", "ablaze", "able").map { it.toCharArray() }
+            val w2 = listOf("aboard", "abolish", "abound", "about", "above", "absent", "absorb").map { it.toCharArray() }
             val f1 = storage.createVault(w1)
             assertEquals(3, storage.listVaultFiles().size)
             assertEquals(2, storage.freeSlotIndices().size)
@@ -81,7 +74,6 @@ class PoolV3SecurityTest {
             assertNotEquals(f1.absolutePath, f2.absolutePath)
             assertEquals(1, storage.freeSlotIndices().size)
 
-            // 3. Снятие маски потоком и импорт в другой пул с новым ключом устройства
             val exported = ByteArrayOutputStream()
             val written = storage.copyUnmaskedToStream(f1, exported)
             assertEquals(16.toLong() * 1024L * 1024L, written)
@@ -118,7 +110,7 @@ class PoolV3SecurityTest {
         for (rel in paths) {
             val txt = File("C:/safe", rel).readText(Charsets.UTF_8)
             for (bad in forbidden) {
-                assertFalse(txt.contains(bad), "Найден запрещённый вызов $bad в $rel")
+                assertFalse(txt.contains(bad), "Forbidden call $bad found in $rel")
             }
         }
     }
@@ -136,7 +128,7 @@ class PoolV3SecurityTest {
         for (b in env) {
             if (b.toInt() == 0) { curZeroRun++; if (curZeroRun > maxZeroRun) maxZeroRun = curZeroRun } else curZeroRun = 0
         }
-        assertTrue(maxZeroRun < 4, "Обнаружен нулевой прогон длиной $maxZeroRun в запечатанном конверте")
+        assertTrue(maxZeroRun < 4, "Zero run of length $maxZeroRun detected in sealed envelope")
     }
 
     @Test
@@ -149,18 +141,15 @@ class PoolV3SecurityTest {
             val files = storage.listVaultFiles()
             val fullSize = 16L * 1024L * 1024L
 
-            // Имитируем обрыв инициализации на половине 2-го файла
             java.io.RandomAccessFile(files[1], "rw").use { it.setLength(fullSize / 2) }
             assertFalse(storage.isPoolInitialized(3))
 
-            // Повторная инициализация докачивает до конца без пересоздания пула
             storage.initializePool(slotCount = 3)
             assertTrue(storage.isPoolInitialized(3))
             assertTrue(storage.listVaultFiles().all { it.length() == fullSize })
 
-            // Создаём 2 контейнера и проверяем, что частичная ротация не портит неротированный слот
-            val w1 = listOf("абрикос", "барабан", "вагон", "газета", "дерево", "ежевика", "журнал").map { it.toCharArray() }
-            val w2 = listOf("завод", "игла", "камень", "лампа", "машина", "народ", "облако").map { it.toCharArray() }
+            val w1 = listOf("abacus", "abdomen", "abide", "abiding", "ability", "ablaze", "able").map { it.toCharArray() }
+            val w2 = listOf("aboard", "abolish", "abound", "about", "above", "absent", "absorb").map { it.toCharArray() }
             val f1 = storage.createVault(w1)
             val f2 = storage.createVault(w2)
             val idx1 = storage.listVaultFiles().indexOfFirst { it.absolutePath == f1.absolutePath }
@@ -189,8 +178,8 @@ class PoolV3SecurityTest {
             }
             val storage = MultiVaultStorage(dir, kdf = slowKdf, aead = aead, random = random, keyProvider = prov, slotMiB = 16)
             storage.initializePool(slotCount = 2)
-            val wOk = listOf("абрикос", "барабан", "вагон", "газета", "дерево", "ежевика", "журнал").map { it.toCharArray() }
-            val wBad = listOf("неверная", "фраза", "из", "семи", "случайных", "русских", "слов").map { it.toCharArray() }
+            val wOk = listOf("abacus", "abdomen", "abide", "abiding", "ability", "ablaze", "able").map { it.toCharArray() }
+            val wBad = listOf("abstract", "absurd", "abuse", "academic", "academy", "accent", "accept").map { it.toCharArray() }
             storage.createVault(wOk)
 
             val tOpen0 = System.nanoTime()
@@ -203,7 +192,7 @@ class PoolV3SecurityTest {
             val rBad = storage.openOrDuress(wBad)
             val dtBadMs = (System.nanoTime() - tBad0) / 1_000_000L
             assertTrue(rBad.outcome is UnlockOutcome.InvalidPhrase)
-            assertTrue(dtBadMs >= 35L, "Неверная фраза не должна отвечать мгновенно без KDF ($dtBadMs мс vs $dtOpenMs мс)")
+            assertTrue(dtBadMs >= 35L, "Invalid passphrase must not return instantly without KDF ($dtBadMs ms vs $dtOpenMs ms)")
         } finally { dir.deleteRecursively() }
     }
 
@@ -215,16 +204,15 @@ class PoolV3SecurityTest {
             val storage = MultiVaultStorage(dir, kdf = kdf, aead = aead, random = random, keyProvider = prov, slotMiB = 16)
             storage.initializePool(slotCount = 2)
 
-            // Создаём наследуемый открытый файл AEGS v2 от версии 1.0 и проверяем его зачистку
             val legacy = File(dir, "legacy_v1.bin")
             Vault.create(legacy, "test".toByteArray(), random)
             assertTrue(legacy.exists())
             storage.purgeLegacyV1Files()
-            assertFalse(legacy.exists(), "Наследуемый файл AEGS v2 от 1.0 должен быть стёрт и удалён")
+            assertFalse(legacy.exists(), "Legacy AEGS v2 file from 1.0 must be wiped and deleted")
 
-            val w1 = listOf("первый", "контейнер", "владельца", "будет", "перезаписан", "самым", "первым").map { it.toCharArray() }
-            val w2 = listOf("второй", "контейнер", "владельца", "останется", "внутри", "пула", "сейчас").map { it.toCharArray() }
-            val w3 = listOf("третий", "контейнер", "занимает", "место", "самого", "старого", "первого").map { it.toCharArray() }
+            val w1 = listOf("access", "accident", "account", "accuse", "achieve", "acid", "acoustic").map { it.toCharArray() }
+            val w2 = listOf("acquire", "across", "action", "active", "actor", "actual", "adapt").map { it.toCharArray() }
+            val w3 = listOf("addict", "address", "adjust", "admit", "adult", "advance", "advice").map { it.toCharArray() }
 
             storage.createVault(w1)
             storage.createVault(w2)
@@ -236,30 +224,28 @@ class PoolV3SecurityTest {
             val openedEnv = HeaderEnvelope.openOrNull(sealedEnv, 0, prov, aead)!!
             assertEquals(expectedSeq, Header.readCreatedSeq(openedEnv))
 
-            // 3-й контейнер в пуле на 2 места должен молча перезаписать 1-й (самый старый)
             storage.createVault(w3)
             assertEquals(0, storage.freeSlotIndices().size)
 
             val r1 = storage.openOrDuress(w1)
-            assertTrue(r1.outcome is UnlockOutcome.InvalidPhrase, "Самый старый 1-й контейнер должен быть перезаписан по FIFO")
+            assertTrue(r1.outcome is UnlockOutcome.InvalidPhrase, "Oldest 1st container must be overwritten by FIFO")
 
             val r2 = storage.openOrDuress(w2)
-            assertTrue(r2.outcome is UnlockOutcome.Opened, "2-й контейнер должен остаться доступным")
+            assertTrue(r2.outcome is UnlockOutcome.Opened, "2nd container must remain accessible")
             (r2.outcome as UnlockOutcome.Opened).session.close(); r2.io?.close()
 
             val r3 = storage.openOrDuress(w3)
-            assertTrue(r3.outcome is UnlockOutcome.Opened, "3-й контейнер должен открываться")
+            assertTrue(r3.outcome is UnlockOutcome.Opened, "3rd container must open")
             (r3.outcome as UnlockOutcome.Opened).session.close(); r3.io?.close()
 
-            // 4-й контейнер должен молча перезаписать 2-й, оставив 3-й живым
-            val w4 = listOf("четвертый", "контейнер", "вытесняет", "второй", "по", "очереди", "строго").map { it.toCharArray() }
+            val w4 = listOf("aerobic", "affair", "afford", "afraid", "again", "agent", "agree").map { it.toCharArray() }
             storage.createVault(w4)
-            assertTrue(storage.openOrDuress(w2).outcome is UnlockOutcome.InvalidPhrase, "2-й контейнер должен быть вытеснен 4-м")
+            assertTrue(storage.openOrDuress(w2).outcome is UnlockOutcome.InvalidPhrase, "2nd container must be evicted by 4th")
             val r3b = storage.openOrDuress(w3)
-            assertTrue(r3b.outcome is UnlockOutcome.Opened, "3-й контейнер должен оставаться доступным")
+            assertTrue(r3b.outcome is UnlockOutcome.Opened, "3rd container must remain accessible")
             (r3b.outcome as UnlockOutcome.Opened).session.close(); r3b.io?.close()
             val r4 = storage.openOrDuress(w4)
-            assertTrue(r4.outcome is UnlockOutcome.Opened, "4-й контейнер должен открываться")
+            assertTrue(r4.outcome is UnlockOutcome.Opened, "4th container must open")
             (r4.outcome as UnlockOutcome.Opened).session.close(); r4.io?.close()
         } finally { dir.deleteRecursively() }
     }
@@ -276,16 +262,16 @@ class PoolV3SecurityTest {
             storage.purgeLegacyV1Files()
             assertTrue(llmModel.exists())
 
-            val w1 = listOf("проверка", "десяти", "коммитов", "внутри", "одной", "сессии", "сейфа").map { it.toCharArray() }
+            val w1 = listOf("ahead", "airport", "aisle", "alarm", "album", "alcohol", "alert").map { it.toCharArray() }
             val f1 = storage.createVault(w1)
             val opened = storage.openOrDuress(w1)
             val session = (opened.outcome as UnlockOutcome.Opened).session
             try {
                 for (step in 1..10) {
-                    assertTrue(session.commit(listOf(CommitFile("note_$step.md", 0.toByte(), "Текст #$step".toByteArray(), step.toLong()))) is CommitResult.Ok)
+                    assertTrue(session.commit(listOf(CommitFile("note_$step.md", 0.toByte(), "Text #$step".toByteArray(), step.toLong()))) is CommitResult.Ok)
                 }
                 for (step in 1..10) {
-                    assertEquals("Текст #$step", String(session.readFile("note_$step.md")!!, Charsets.UTF_8))
+                    assertEquals("Text #$step", String(session.readFile("note_$step.md")!!, Charsets.UTF_8))
                 }
             } finally { session.close(); opened.io?.close() }
 
@@ -304,14 +290,14 @@ class PoolV3SecurityTest {
             val prov = SoftwarePoolKeyProvider(ByteArray(32) { 0x44 })
             val storage = MultiVaultStorage(dir, kdf = kdf, aead = aead, random = random, keyProvider = prov, slotMiB = 16)
             storage.initializePool(slotCount = 1)
-            val w = listOf("уникальный", "случайный", "вектор", "каждый", "раз", "при", "записи").map { it.toCharArray() }
+            val w = listOf("alien", "align", "alike", "alive", "allow", "almost", "alone").map { it.toCharArray() }
             val f = storage.createVault(w)
             val opened = storage.openOrDuress(w)
             val session = (opened.outcome as UnlockOutcome.Opened).session
             val observedCiphers = ArrayList<ByteArray>()
             try {
                 for (i in 1..4) {
-                    val payload = ("Версия документа номер $i с разным содержимым").toByteArray(Charsets.UTF_8)
+                    val payload = ("Document version #$i with distinct content").toByteArray(Charsets.UTF_8)
                     assertTrue(session.commit(listOf(CommitFile("secret.md", 0.toByte(), payload, i.toLong()))) is CommitResult.Ok)
                     val raw = f.readBytes()
                     val hdr = HeaderEnvelope.openOrNull(raw.copyOfRange(0, Constants.ENVELOPE_TOTAL_SIZE), 0, prov, aead)!!
@@ -319,7 +305,6 @@ class PoolV3SecurityTest {
                         hdr.copyOfRange(Constants.SB_A_AT, Constants.SB_A_AT + Constants.SB_SIZE),
                         hdr.copyOfRange(Constants.SB_B_AT, Constants.SB_B_AT + Constants.SB_SIZE)
                     )!!
-                    // Берём чанк индекса (sb.indexAt) и соседние занятые чанки вокруг него на каждой итерации
                     observedCiphers.add(raw.copyOfRange(sb.indexAt * Constants.CHUNK, (sb.indexAt + 1) * Constants.CHUNK))
                 }
             } finally { session.close(); opened.io?.close() }
@@ -335,7 +320,7 @@ class PoolV3SecurityTest {
             val prov = SoftwarePoolKeyProvider(ByteArray(32) { 0x51 })
             val storage = MultiVaultStorage(dir, kdf = kdf, aead = aead, random = random, keyProvider = prov, slotMiB = 16)
             storage.initializePool(slotCount = 1)
-            val w = listOf("проверка", "обновления", "старого", "суперблока", "на", "новый", "формат").map { it.toCharArray() }
+            val w = listOf("alpha", "already", "also", "alter", "always", "amateur", "amazing").map { it.toCharArray() }
             val f = storage.createVault(w)
 
             val rawHdr = HeaderEnvelope.openOrNull(f.readBytes().copyOfRange(0, Constants.ENVELOPE_TOTAL_SIZE), 0, prov, aead)!!
@@ -369,14 +354,14 @@ class PoolV3SecurityTest {
             assertTrue(opened.outcome is UnlockOutcome.Opened, "Got outcome: ${opened.outcome}")
             val session = (opened.outcome as UnlockOutcome.Opened).session
             try {
-                assertTrue(session.commit(listOf(CommitFile("migrated.md", 0.toByte(), "Миграция успешна".toByteArray(), 10L))) is CommitResult.Ok)
+                assertTrue(session.commit(listOf(CommitFile("migrated.md", 0.toByte(), "Migration succeeded".toByteArray(), 10L))) is CommitResult.Ok)
             } finally { session.close(); opened.io?.close() }
 
             val reopened = storage.openOrDuress(w)
             assertTrue(reopened.outcome is UnlockOutcome.Opened)
             val s2 = (reopened.outcome as UnlockOutcome.Opened).session
             try {
-                assertEquals("Миграция успешна", String(s2.readFile("migrated.md")!!, Charsets.UTF_8))
+                assertEquals("Migration succeeded", String(s2.readFile("migrated.md")!!, Charsets.UTF_8))
             } finally { s2.close(); reopened.io?.close() }
         } finally { dir.deleteRecursively() }
     }
@@ -389,10 +374,10 @@ class PoolV3SecurityTest {
             val storage = MultiVaultStorage(dir, kdf = kdf, aead = aead, random = random, keyProvider = prov, slotMiB = 16)
             storage.initializePool(slotCount = 2)
 
-            val wMain = listOf("основной", "контейнер", "первого", "пользователя", "внутри", "пула", "сейфа").map { it.toCharArray() }
-            val wDuress = listOf("тревожная", "фраза", "стирания", "первого", "слота", "прямо", "сейчас").map { it.toCharArray() }
-            val wSibling = listOf("соседний", "контейнер", "должен", "остаться", "целым", "и", "невредимым").map { it.toCharArray() }
-            val wNew = listOf("новый", "контейнер", "после", "завершения", "фонового", "стирания", "слота").map { it.toCharArray() }
+            val wMain = listOf("among", "amount", "amused", "analyst", "anchor", "ancient", "anger").map { it.toCharArray() }
+            val wDuress = listOf("angle", "angry", "animal", "ankle", "announce", "annual", "another").map { it.toCharArray() }
+            val wSibling = listOf("answer", "antenna", "antique", "anxiety", "apart", "apology", "appear").map { it.toCharArray() }
+            val wNew = listOf("apple", "approve", "april", "arcade", "arch", "arctic", "area").map { it.toCharArray() }
 
             val fMain = storage.createVault(wMain)
             val fSibling = storage.createVault(wSibling)
@@ -430,14 +415,14 @@ class PoolV3SecurityTest {
             val prov = SoftwarePoolKeyProvider(ByteArray(32) { 0x73 })
             val storage = MultiVaultStorage(dir, kdf = kdf, aead = aead, random = random, keyProvider = prov, slotMiB = 16)
             storage.initializePool(slotCount = 1)
-            val w = listOf("защита", "от", "отката", "состояния", "и", "порчи", "заголовка").map { it.toCharArray() }
+            val w = listOf("arena", "argue", "armed", "armor", "army", "around", "arrange").map { it.toCharArray() }
             val f = storage.createVault(w)
 
             val snapSeq1 = f.readBytes()
 
             val o1 = storage.openOrDuress(w)
             val s1 = (o1.outcome as UnlockOutcome.Opened).session
-            assertTrue(s1.commit(listOf(CommitFile("v2.md", 0.toByte(), "Новая версия".toByteArray(), 2L))) is CommitResult.Ok)
+            assertTrue(s1.commit(listOf(CommitFile("v2.md", 0.toByte(), "New version".toByteArray(), 2L))) is CommitResult.Ok)
             val seq2 = s1.seq
             s1.close(); o1.io?.close()
             storage.recordSeqForFile(f, seq2)
@@ -462,7 +447,7 @@ class PoolV3SecurityTest {
             val prov = SoftwarePoolKeyProvider(ByteArray(32) { 0x84.toByte() })
             val storage = MultiVaultStorage(dir, kdf = kdf, aead = aead, random = random, keyProvider = prov, slotMiB = 16)
             storage.initializePool(slotCount = 1)
-            val w = listOf("проверка", "безопасного", "закрытия", "сессии", "под", "мьютексом", "сейфа").map { it.toCharArray() }
+            val w = listOf("arrest", "arrive", "arrow", "artefact", "artist", "artwork", "aspect").map { it.toCharArray() }
             storage.createVault(w)
 
             val opened = storage.openOrDuress(w)
@@ -483,24 +468,23 @@ class PoolV3SecurityTest {
             val storage = MultiVaultStorage(poolDir, kdf = kdf, aead = aead, random = random, keyProvider = prov, slotMiB = 16)
             storage.initializePool(slotCount = 2)
 
-            val w1 = listOf("проверка", "целостности", "чанка", "данных", "при", "порче", "диска").map { it.toCharArray() }
-            val wDuress = listOf("экстренное", "стирание", "файла", "счётчика", "последовательности", "при", "дурессе").map { it.toCharArray() }
+            val w1 = Mnemonic.WORDS_LIST.drop(70).take(7).map { it.toCharArray() }
+            val wDuress = Mnemonic.WORDS_LIST.drop(80).take(7).map { it.toCharArray() }
             val f1 = storage.createVault(w1)
 
             val o1 = storage.openOrDuress(w1)
             val s1 = (o1.outcome as UnlockOutcome.Opened).session
-            assertTrue(s1.commit(listOf(CommitFile("doc.txt", 0.toByte(), "Секретный текст для проверки Poly1305".toByteArray(), 1L))) is CommitResult.Ok)
+            assertTrue(s1.commit(listOf(CommitFile("doc.txt", 0.toByte(), "Secret text for Poly1305 verification".toByteArray(), 1L))) is CommitResult.Ok)
             assertEquals(VaultSession.SlotOpResult.Ok, s1.setDuressPassphrase(Mnemonic.joinWords(w1), Mnemonic.joinWords(wDuress), kdf))
             val seqAfterCommit = s1.seq
             s1.close(); o1.io?.close()
 
             storage.recordSeqForFile(f1, seqAfterCommit)
             val guardFile = File(rootTmp, ".trezer_seq_guard")
-            assertTrue(guardFile.isFile, ".trezer_seq_guard должен создаваться в родительском каталоге вне pool/")
+            assertTrue(guardFile.isFile, ".trezer_seq_guard must be created in parent directory outside pool/")
 
-            // Находим точный data-чанк файла doc.txt через расшифрованный индекс и портим в нём 1 байт
             val snapBeforeTamper = f1.readBytes()
-            val hdr = HeaderEnvelope.openOrNull(snapBeforeTamper.copyOfRange(0, Constants.ENVELOPE_TOTAL_SIZE), 0, prov, aead)!!
+            val hdr = (0 until 8).firstNotNullOf { idx -> HeaderEnvelope.openOrNull(snapBeforeTamper.copyOfRange(0, Constants.ENVELOPE_TOTAL_SIZE), idx, prov, aead) }
             val sb = Superblock.pickLatest(hdr.copyOfRange(Constants.SB_A_AT, Constants.SB_A_AT + Constants.SB_SIZE), hdr.copyOfRange(Constants.SB_B_AT, Constants.SB_B_AT + Constants.SB_SIZE))!!
             val geomHash = Header.fromBytes(hdr).geomHash
             val kek = kdf.derive(Mnemonic.joinWords(w1), Header.fromBytes(hdr).salt, Header.fromBytes(hdr).argon2Params)
@@ -518,14 +502,13 @@ class PoolV3SecurityTest {
             assertTrue(oTampered.outcome is UnlockOutcome.Opened)
             val sTampered = (oTampered.outcome as UnlockOutcome.Opened).session
             try {
-                assertNull(sTampered.readFile("doc.txt"), "Повреждённый data-чанк должен отклоняться AEAD-проверкой")
+                assertNull(sTampered.readFile("doc.txt"), "Corrupted data chunk must be rejected by AEAD verification")
             } finally { sTampered.close(); oTampered.io?.close() }
 
-            // Восстанавливаем валидный снимок и запускаем дуресс -> .trezer_seq_guard должен быть затёрт и удалён
             f1.writeBytes(snapBeforeTamper)
             val dRes = storage.openOrDuress(wDuress)
             assertTrue(dRes.outcome is UnlockOutcome.InvalidPhrase)
-            assertFalse(guardFile.exists(), ".trezer_seq_guard должен удаляться при дуресс-стирании")
+            assertFalse(guardFile.exists(), ".trezer_seq_guard must be removed on duress wipe")
         } finally { rootTmp.deleteRecursively() }
     }
 }

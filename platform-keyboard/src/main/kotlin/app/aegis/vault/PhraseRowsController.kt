@@ -66,8 +66,8 @@ class PhraseRowsController(
                 val inDict = isInDictionary(norm)
                 val hasPrefix = Suggestions.filterWords(dictionary, norm, limit = 1).isNotEmpty()
                 when {
-                    !hasPrefix && !inDict -> "Слова нет в словаре"
-                    expected != null && inDict -> "Не совпадает со словом №${displayNumbers[index]}"
+                    !hasPrefix && !inDict -> "Word is not in the wordlist"
+                    expected != null && inDict -> "Does not match word #${displayNumbers[index]}"
                     else -> null
                 }
             } finally { norm.fill('\u0000') }

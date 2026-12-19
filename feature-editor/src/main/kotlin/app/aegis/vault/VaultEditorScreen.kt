@@ -43,9 +43,9 @@ fun VaultEditorScreen(
 
     if (showDiscard) {
         AlertDialog(
-            onDismissRequest = { showDiscard = false }, title = { Text("Несохранённые изменения") }, text = { Text("Сохранить перед выходом?") },
-            confirmButton = { TextButton(onClick = { showDiscard = false; onSave() }) { Text("Сохранить") } },
-            dismissButton = { Row { TextButton(onClick = { showDiscard = false; onRequestClose() }) { Text("Не сохранять") }; TextButton(onClick = { showDiscard = false }) { Text("Отмена") } } }
+            onDismissRequest = { showDiscard = false }, title = { Text("Unsaved changes") }, text = { Text("Save before leaving?") },
+            confirmButton = { TextButton(onClick = { showDiscard = false; onSave() }) { Text("Save") } },
+            dismissButton = { Row { TextButton(onClick = { showDiscard = false; onRequestClose() }) { Text("Discard") }; TextButton(onClick = { showDiscard = false }) { Text("Cancel") } } }
         )
     }
 
@@ -53,32 +53,32 @@ fun VaultEditorScreen(
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(WindowInsets.navigationBars).padding(top = 56.dp)) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, fontWeight = FontWeight.Bold, maxLines = 1, color = TrezerColors.TextPrimary, modifier = Modifier.weight(1f))
-                if (dirty) Text("не сохранено", fontSize = 12.sp, color = TrezerColors.TextCaption)
+                if (dirty) Text("unsaved", fontSize = 12.sp, color = TrezerColors.TextCaption)
             }
             Box(modifier = Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                 val msg = saveFailedReason ?: statusMessage
                 if (msg != null) Text(msg, color = if (saveFailedReason != null) TrezerColors.ErrorRed else TrezerColors.TextCaption, fontSize = 13.sp, maxLines = 1)
             }
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (format == Format.MD) listOf(BlockStyle.PLAIN to "Текст", BlockStyle.HEADING to "Заголовок", BlockStyle.BULLET_LIST to "Список", BlockStyle.QUOTE to "Цитата").forEach { (st, lbl) ->
+                if (format == Format.MD) listOf(BlockStyle.PLAIN to "Text", BlockStyle.HEADING to "Heading", BlockStyle.BULLET_LIST to "List", BlockStyle.QUOTE to "Quote").forEach { (st, lbl) ->
                     Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(TrezerColors.ProgressTrack).clickable { onUserActivity(); onApplyBlockStyle(st) }.padding(horizontal = 8.dp, vertical = 7.dp)) { Text(lbl, fontSize = 12.sp, color = TrezerColors.TextPrimary) }
                 }
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(TrezerColors.ProgressTrack).clickable { onUserActivity(); val c = value.selection.end.coerceIn(0, value.text.length); val p = if (c > 0 && value.text[c - 1] != '\n') "\n" else ""; val t = "$p| Колонка 1 | Колонка 2 |\n| --- | --- |\n|  |  |\n"; onChange(value.copy(text = value.text.substring(0, c) + t + value.text.substring(c), selection = TextRange(c + p.length + 28))) }.padding(horizontal = 8.dp, vertical = 7.dp)) { Text("+ Таблица", fontSize = 12.sp, color = TrezerColors.TextPrimary) }
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(TrezerColors.ProgressTrack).clickable { onUserActivity(); val c = value.selection.end.coerceIn(0, value.text.length); val p = if (c > 0 && value.text[c - 1] != '\n') "\n" else ""; val r = "$p|  |  |\n"; onChange(value.copy(text = value.text.substring(0, c) + r + value.text.substring(c), selection = TextRange(c + p.length + 2))) }.padding(horizontal = 8.dp, vertical = 7.dp)) { Text("+ Строка", fontSize = 12.sp, color = TrezerColors.TextPrimary) }
+                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(TrezerColors.ProgressTrack).clickable { onUserActivity(); val c = value.selection.end.coerceIn(0, value.text.length); val p = if (c > 0 && value.text[c - 1] != '\n') "\n" else ""; val t = "$p| Column 1 | Column 2 |\n| --- | --- |\n|  |  |\n"; onChange(value.copy(text = value.text.substring(0, c) + t + value.text.substring(c), selection = TextRange(c + p.length + 28))) }.padding(horizontal = 8.dp, vertical = 7.dp)) { Text("+ Table", fontSize = 12.sp, color = TrezerColors.TextPrimary) }
+                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(TrezerColors.ProgressTrack).clickable { onUserActivity(); val c = value.selection.end.coerceIn(0, value.text.length); val p = if (c > 0 && value.text[c - 1] != '\n') "\n" else ""; val r = "$p|  |  |\n"; onChange(value.copy(text = value.text.substring(0, c) + r + value.text.substring(c), selection = TextRange(c + p.length + 2))) }.padding(horizontal = 8.dp, vertical = 7.dp)) { Text("+ Row", fontSize = 12.sp, color = TrezerColors.TextPrimary) }
             }
             VaultEditorField(value = value, onChange = { v -> onChange(v); onUserActivity() }, modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 6.dp))
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TrezerSecondaryButton(text = "К списку", onClick = { onUserActivity(); if (dirty) showDiscard = true else onRequestClose() }, modifier = Modifier.weight(1f))
-                TrezerPrimaryButton(text = if (justSaved) "Сохранено ✓" else "Сохранить", enabled = true, onClick = { onUserActivity(); onSave(); justSaved = true }, modifier = Modifier.weight(1f))
+                TrezerSecondaryButton(text = "Notes", onClick = { onUserActivity(); if (dirty) showDiscard = true else onRequestClose() }, modifier = Modifier.weight(1f))
+                TrezerPrimaryButton(text = if (justSaved) "Saved ✓" else "Save", enabled = true, onClick = { onUserActivity(); onSave(); justSaved = true }, modifier = Modifier.weight(1f))
             }
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(10.dp)).background(if (isHoldingMic) MaterialTheme.colorScheme.errorContainer else TrezerColors.ProgressTrack).pointerInput(Unit) { detectTapGestures(onPress = { onMicPressChanged(true); tryAwaitRelease(); onMicPressChanged(false) }) }, contentAlignment = Alignment.Center) {
-                    Text(if (isHoldingMic) "Запись: ${voiceSeconds}с / 30с" else "Удерживайте для диктовки", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (isHoldingMic) "Recording: ${voiceSeconds}s / 30s" else "Hold to dictate", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
-                FilledTonalButton(onClick = { buffer.wipe(); onLockNow() }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = TrezerColors.ErrorRed, contentColor = Color.White), shape = RoundedCornerShape(10.dp), modifier = Modifier.defaultMinSize(minWidth = 144.dp, minHeight = 48.dp)) { Icon(Icons.Filled.Lock, contentDescription = null, tint = Color.White); Spacer(Modifier.width(6.dp)); Text("Заблокировать", color = Color.White, fontWeight = FontWeight.Bold) }
+                FilledTonalButton(onClick = { buffer.wipe(); onLockNow() }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = TrezerColors.ErrorRed, contentColor = Color.White), shape = RoundedCornerShape(10.dp), modifier = Modifier.defaultMinSize(minWidth = 144.dp, minHeight = 48.dp)) { Icon(Icons.Filled.Lock, contentDescription = null, tint = Color.White); Spacer(Modifier.width(6.dp)); Text("Lock", color = Color.White, fontWeight = FontWeight.Bold) }
             }
             VaultKeyboard(
-                buffer = buffer, revision = rev, dictionary = emptyList(), mode = PhraseInputMode.Enter, showSpace = true, submitEnabled = true, submitLabel = "Сохранить",
+                buffer = buffer, revision = rev, dictionary = emptyList(), mode = PhraseInputMode.Enter, showSpace = true, submitEnabled = true, submitLabel = "Save",
                 onNextField = null, onBackspaceAction = { onChange(deleteCharBeforeCursor(value)); onUserActivity(); rev++ },
                 onEnterAction = { val c = value.selection.end.coerceIn(0, value.text.length); onChange(value.copy(text = value.text.substring(0, c) + '\n' + value.text.substring(c), selection = TextRange(c + 1))); onUserActivity(); rev++ },
                 longPressDeletesWord = false,
@@ -102,7 +102,7 @@ fun VaultEditorField(value: TextFieldValue, onChange: (TextFieldValue) -> Unit, 
     Box(modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(TrezerColors.Background).border(2.dp, TrezerColors.TextPrimary, RoundedCornerShape(12.dp)).verticalScroll(scroll).pointerInput(value.text) { detectTapGestures { offset -> layoutResult?.getOffsetForPosition(offset)?.let { pos -> onChange(value.copy(selection = TextRange(pos.coerceIn(0, value.text.length)))) } } }.padding(horizontal = 12.dp, vertical = 10.dp)) {
         val text = value.text; val cursor = value.selection.end.coerceIn(0, text.length)
         val shown = buildAnnotatedString { append(text.substring(0, cursor)); withStyle(SpanStyle(background = TrezerColors.TextPrimary, color = TrezerColors.Background)) { if (cursor < text.length) append(text[cursor].toString()) else append(" ") }; if (cursor < text.length) append(text.substring(cursor + 1)) }
-        if (text.isEmpty()) Text("Пусто. Пишите на клавиатуре внизу.", color = TrezerColors.TextCaption, fontSize = fontSize.sp)
+        if (text.isEmpty()) Text("Empty. Type using the keyboard below.", color = TrezerColors.TextCaption, fontSize = fontSize.sp)
         else Text(shown, fontSize = fontSize.sp, fontFamily = FontFamily.Monospace, color = TrezerColors.TextPrimary, style = TextStyle(lineHeight = (fontSize + 8).sp), onTextLayout = { layoutResult = it })
     }
 }

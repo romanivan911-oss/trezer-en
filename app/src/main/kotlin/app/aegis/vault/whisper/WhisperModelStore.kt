@@ -18,7 +18,7 @@ object WhisperModelStore {
     fun dir(ctx: Context): File =
         File(ctx.noBackupFilesDir, DIR).also { if (!it.isDirectory) it.mkdirs() }
 
-    /** Миграция старого единого whisper.bin в файл соответствующего пресета. */
+    /** Migrates legacy single whisper.bin to the matching preset file. */
     fun migrateLegacyIfNeeded(ctx: Context) {
         val d = dir(ctx)
         val legacy = File(d, "whisper.bin")
@@ -74,20 +74,20 @@ object WhisperModelStore {
                     while (read > 0) {
                         if (written == 0L && read >= 4) magicOk = buf[0] == 0x6C.toByte() && buf[1] == 0x6D.toByte() && buf[2] == 0x67.toByte() && buf[3] == 0x67.toByte()
                         out.write(buf, 0, read); written += read
-                        if (written > (preset.expectedBytes * 1.05).toLong()) { part.delete(); return ImportOutcome(false, "Файл превышает допустимый размер (${preset.wrongModelHint})") }
+                        if (written > (preset.expectedBytes * 1.05).toLong()) { part.delete(); return ImportOutcome(false, "File exceeds maximum allowed size (${preset.wrongModelHint})") }
                         onProgress(written, if (total > 0) total else written); read = ins.read(buf)
                     }
                     out.fd.sync()
                 }
-            } ?: return ImportOutcome(false, "Не удалось открыть файл")
-        } catch (t: Throwable) { part.delete(); return ImportOutcome(false, "Ошибка чтения файла") }
+            } ?: return ImportOutcome(false, "Failed to open file")
+        } catch (t: Throwable) { part.delete(); return ImportOutcome(false, "File read error") }
 
         if (!magicOk || written != preset.expectedBytes) {
             part.delete()
-            return ImportOutcome(false, "Неверный файл модели: ${preset.wrongModelHint}")
+            return ImportOutcome(false, "Invalid model file: ${preset.wrongModelHint}")
         }
         if (dst.exists()) dst.delete()
-        if (!part.renameTo(dst)) return ImportOutcome(false, "Не удалось сохранить модель")
+        if (!part.renameTo(dst)) return ImportOutcome(false, "Failed to save model")
         return ImportOutcome(true, null)
     }
 

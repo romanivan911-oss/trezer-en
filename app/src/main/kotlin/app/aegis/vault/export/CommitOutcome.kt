@@ -9,8 +9,8 @@ sealed interface CommitOutcome {
     val isOk: Boolean get() = this is Ok
     fun message(): String = when (this) {
         Ok -> ""
-        OutOfSpace -> "Недостаточно места в контейнере"
-        Corrupt -> "Контейнер повреждён — запись отменена"
+        OutOfSpace -> "Not enough space in container"
+        Corrupt -> "Container corrupted — write cancelled"
         is Failed -> reason
     }
 }

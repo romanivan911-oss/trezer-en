@@ -4,7 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import java.io.File
 
-private const val HF_BASE = "https://huggingface.co/URSco/obereg-gemma4/resolve/main/"
+private const val HF_BASE = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
 
 enum class WhisperPreset(
     val id: String,
@@ -21,36 +21,36 @@ enum class WhisperPreset(
     val downloadUrl: String
 ) {
     MAX(
-        id = "max", title = "Максимум",
-        quality = "small · q8_0 · 252 МБ · запись до 30 с — лучшее качество (8–12 ГБ ОЗУ)",
-        fileName = "whisper_small_q8.bin", expectedBytes = 264_464_607L, approxMb = 252,
+        id = "max", title = "Max",
+        quality = "small.en · q8_0 · 252 MB · up to 30 s — best accuracy (8–12 GB RAM)",
+        fileName = "whisper_small_en_q8.bin", expectedBytes = 264_477_561L, approxMb = 252,
         minAudioCtx = 320, audioCtxPad = 24, maxTokensCap = 448, maxRecordSeconds = 30,
-        wrongModelHint = "нужен ggml-small-q8_0.bin (264 464 607 байт)",
-        downloadUrl = HF_BASE + "ggml-small-q8_0.bin"
+        wrongModelHint = "requires ggml-small.en-q8_0.bin (264 477 561 bytes)",
+        downloadUrl = HF_BASE + "ggml-small.en-q8_0.bin"
     ),
     BALANCE(
-        id = "balance", title = "Баланс",
-        quality = "small · q5_1 · 181 МБ · запись до 30 с — высокая точность (6+ ГБ ОЗУ)",
-        fileName = "whisper_small_q5.bin", expectedBytes = 190_085_487L, approxMb = 181,
+        id = "balance", title = "Balance",
+        quality = "small.en · q5_1 · 181 MB · up to 30 s — high accuracy (6+ GB RAM)",
+        fileName = "whisper_small_en_q5.bin", expectedBytes = 190_098_681L, approxMb = 181,
         minAudioCtx = 256, audioCtxPad = 24, maxTokensCap = 384, maxRecordSeconds = 30,
-        wrongModelHint = "нужен ggml-small-q5_1.bin (190 085 487 байт)",
-        downloadUrl = HF_BASE + "ggml-small-q5_1.bin"
+        wrongModelHint = "requires ggml-small.en-q5_1.bin (190 098 681 bytes)",
+        downloadUrl = HF_BASE + "ggml-small.en-q5_1.bin"
     ),
     FAST(
-        id = "fast", title = "Быстро",
-        quality = "base · q5_1 · 59 МБ · запись до 15 с — оптимально для 4 ГБ ОЗУ",
-        fileName = "whisper_base_q5.bin", expectedBytes = 59_707_625L, approxMb = 59,
+        id = "fast", title = "Fast",
+        quality = "base.en · q5_1 · 59 MB · up to 15 s — optimal for 4 GB RAM",
+        fileName = "whisper_base_en_q5.bin", expectedBytes = 59_721_011L, approxMb = 59,
         minAudioCtx = 192, audioCtxPad = 24, maxTokensCap = 320, maxRecordSeconds = 15,
-        wrongModelHint = "нужен ggml-base-q5_1.bin (59 707 625 байт)",
-        downloadUrl = HF_BASE + "ggml-base-q5_1.bin"
+        wrongModelHint = "requires ggml-base.en-q5_1.bin (59 721 011 bytes)",
+        downloadUrl = HF_BASE + "ggml-base.en-q5_1.bin"
     ),
     MINIMUM(
-        id = "minimum", title = "Минимум",
-        quality = "tiny · q5_1 · 32 МБ · запись до 15 с — для 3–4 ГБ ОЗУ и слабых CPU",
-        fileName = "whisper_tiny_q5.bin", expectedBytes = 32_152_673L, approxMb = 32,
+        id = "minimum", title = "Minimum",
+        quality = "tiny.en · q5_1 · 32 MB · up to 15 s — for 3–4 GB RAM and slower CPUs",
+        fileName = "whisper_tiny_en_q5.bin", expectedBytes = 32_166_155L, approxMb = 32,
         minAudioCtx = 192, audioCtxPad = 16, maxTokensCap = 256, maxRecordSeconds = 15,
-        wrongModelHint = "нужен ggml-tiny-q5_1.bin (32 152 673 байт)",
-        downloadUrl = HF_BASE + "ggml-tiny-q5_1.bin"
+        wrongModelHint = "requires ggml-tiny.en-q5_1.bin (32 166 155 bytes)",
+        downloadUrl = HF_BASE + "ggml-tiny.en-q5_1.bin"
     );
 
     companion object {

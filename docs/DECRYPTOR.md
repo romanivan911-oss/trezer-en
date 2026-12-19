@@ -1,38 +1,42 @@
-# Aegis Vault Decryptor (`docs/decryptor.py`)
+# TREZER Decryptor (`docs/decryptor.py` / `docs/decryptor_gui.py`)
 
-Автономная утилита для расшифровки копий контейнера Aegis Vault на домашнем компьютере и выгрузки документов в `.md` файлы.
+Standalone offline utility for decrypting TREZER / Aegis Vault v2 container backups (`.bin`) and selective archives (`.trezer`) on a desktop PC and exporting notes to `.md` / `.txt` files.
 
-## Установка на своей машине
+## Installation on Your Machine
 
-1. Установите Python 3.11 или новее.
-2. Установите криптографические библиотеки:
+1. Install Python 3.11 or newer.
+2. Install the cryptographic dependencies:
    ```bash
-   pip install argon2-cffi pynacl
+   pip install argon2-cffi pynacl cryptography
    ```
-3. Проверьте установку:
+3. Verify the installation:
    ```bash
    python docs/decryptor.py --version
    ```
 
-> **Важно:** Расшифровка на чужом компьютере не поддерживается. Фраза из 7 слов вводится с клавиатуры, и на незнакомой машине её может перехватить кейлоггер или программа записи экрана.
+> **Important:** Decrypting on an untrusted computer is not recommended. Your 7-word passphrase is entered via keyboard and could be captured by a keylogger or screen recorder on a compromised machine.
 
-## Безопасность ввода фразы
+## Passphrase Input Security
 
-- Аргумента `--phrase` в командной строке **нет** намеренно, чтобы фраза никогда не попадала в историю команд (`~/.bash_history`, PowerShell history) и список процессов `ps`.
-- По умолчанию фраза запрашивается интерактивно через `getpass.getpass()` без отображения символов на экране.
-- Для автоматизированных тестов поддерживается `--phrase-stdin`.
+- There is intentionally **no** `--phrase` CLI argument so that your passphrase never leaks into shell history (`~/.bash_history`, PowerShell history) or process lists (`ps`).
+- By default, the passphrase is prompted interactively via `getpass.getpass()` with echo disabled.
+- `--phrase-stdin` is supported for automated cross-platform verification tests.
 
-## Использование
+## Usage
 
-- Выгрузить только новые и изменённые главы (основной вечерний сценарий):
+- Export only new and modified notes (recommended daily workflow):
   ```bash
   python docs/decryptor.py --vault vault-2026-12-15-seq001.bin --out ~/notes --new-only
   ```
-- Сохранить только добавленные абзацы в отдельный файл `<имя>-новое-<дата>.md`:
+- Save only newly added paragraphs into a separate `<name>-new-<date>.md` file:
   ```bash
   python docs/decryptor.py --vault vault-2026-12-15-seq001.bin --out ~/notes --new-only --diff
   ```
-- Посмотреть список документов в копии без извлечения содержимого:
+- List documents inside a backup without extracting contents:
   ```bash
   python docs/decryptor.py --vault vault-2026-12-15-seq001.bin --list
+  ```
+- Launch the desktop GUI (`TrezerDecryptor.exe` source):
+  ```bash
+  python docs/decryptor_gui.py
   ```

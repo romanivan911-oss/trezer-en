@@ -14,11 +14,11 @@ class NoOldNameTest {
             if (!dir.exists()) continue
             dir.walkTopDown().filter { it.isFile }.forEach { f ->
                 val text = f.readText(Charsets.UTF_8)
-                if ("Оберег" in text || "Aegis Vault" in text) {
+                if ("Aegis Vault" in text) {
                     offenders.add(f.path)
                 }
             }
         }
-        assertTrue(offenders.isEmpty(), "Найдены устаревшие названия в ресурсах/assets: $offenders")
+        assertTrue(offenders.isEmpty(), "Legacy product names found in resources/assets: $offenders")
     }
 }

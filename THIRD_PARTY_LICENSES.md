@@ -1,12 +1,12 @@
-## Лицензия
+## License
 
 Copyright © 2026 **URSco**.
 
-Код доступен под **GPL-3.0**. Если вам нужна коммерческая лицензия (использование в закрытом продукте без обязательств GPL) — пишите: <ursco@inbox.ru>.
+Source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. For commercial licensing inquiries (use in proprietary products without GPL obligations), contact: <ursco@inbox.ru>.
 
-## Сторонние компоненты
+## Third-Party Components
 
-1. **whisper.cpp / ggml** — Georgi Gerganov и участники проекта (MIT License)
+1. **whisper.cpp / ggml** — Georgi Gerganov and contributors (MIT License)
 2. **Bouncy Castle Crypto APIs** — Legion of the Bouncy Castle Inc. (MIT / Bouncy Castle License)
 3. **AndroidX / Jetpack Compose / Kotlin** — Google LLC / JetBrains s.r.o. (Apache License 2.0)
-4. **ПК-декриптор (`TrezerDecryptor.exe`):** `argon2-cffi` (MIT), `PyNaCl` / `libsodium` (Apache-2.0 / ISC), `cryptography` (Apache-2.0 / BSD-3-Clause)
+4. **Desktop Decryptor (`TrezerDecryptor.exe`):** `argon2-cffi` (MIT), `PyNaCl` / `libsodium` (Apache-2.0 / ISC), `cryptography` (Apache-2.0 / BSD-3-Clause)

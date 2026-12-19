@@ -64,7 +64,7 @@ fun TrezerSplashScreen(onFinished: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "АВТОНОМНЫЙ КРИПТО-СЕЙФ",
+                text = "OFFLINE CRYPTO VAULT",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 2.5.sp,

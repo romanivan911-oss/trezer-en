@@ -31,7 +31,7 @@ object UnlockCode {
     const val START = "008"
 }
 
-private const val FAIL_TEXT = "Не удалось открыть хранилище"
+private const val FAIL_TEXT = "Failed to open vault"
 
 @Composable
 fun UnlockScreen(
@@ -121,7 +121,7 @@ fun UnlockScreen(
     Column(modifier = Modifier.fillMaxSize().background(TrezerColors.Background).statusBarsPadding().windowInsetsPadding(WindowInsets.navigationBars), verticalArrangement = Arrangement.Bottom) {
         if (showDiagCode) Text(statusCode ?: "", fontSize = 11.sp, color = Color.White, modifier = Modifier.padding(start = 20.dp, top = 8.dp))
         Spacer(modifier = Modifier.weight(1f))
-        Text("Введите контрольную фразу", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+        Text("Enter your passphrase", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (i in 0 until controller.rowCount) {
                 PhraseCheckRow(i, i + 1, controller, rev, controller.activeRow() == i, { if (!busy) { controller.selectRow(i); rev++; onUserActivity() } }, { controller.toggleVisibility(i); rev++ })
@@ -129,15 +129,15 @@ fun UnlockScreen(
         }
         Spacer(modifier = Modifier.height(8.dp))
         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(30.dp), contentAlignment = Alignment.CenterStart) {
-            if (busy) Column(verticalArrangement = Arrangement.Center) { TrezerProgressBar(progress = null); Text("Загрузка…", fontSize = 13.sp, color = Color.White) }
+            if (busy) Column(verticalArrangement = Arrangement.Center) { TrezerProgressBar(progress = null); Text("Loading…", fontSize = 13.sp, color = Color.White) }
             else if (failureText != null) Text(failureText!!, fontSize = 13.sp, color = TrezerColors.ErrorRed)
         }
         Spacer(modifier = Modifier.height(8.dp))
         TrezerBottomActions(bottomPadding = 0.dp) {
             if (onCreateNewVault != null && !controller.hasAnyInput()) {
-                TrezerPrimaryButton(text = "Создать хранилище", enabled = !busy, onClick = onCreateNewVault, modifier = Modifier.fillMaxWidth())
+                TrezerPrimaryButton(text = "Create vault", enabled = !busy, onClick = onCreateNewVault, modifier = Modifier.fillMaxWidth())
             } else {
-                TrezerPrimaryButton(text = "Далее", enabled = allValid && !busy, onClick = { submitPhrase() }, modifier = Modifier.fillMaxWidth())
+                TrezerPrimaryButton(text = "Continue", enabled = allValid && !busy, onClick = { submitPhrase() }, modifier = Modifier.fillMaxWidth())
             }
         }
         Spacer(modifier = Modifier.height(28.dp))
@@ -181,7 +181,7 @@ fun ScreenPinLockOverlay(
             val res = try { withContext(Dispatchers.Default) { verifier.verify(entered) } } finally { entered.fill('\u0000'); verifying = false }
             when (res) {
                 ScreenLockVerifier.VerifyOutcome.Valid -> onUnlocked()
-                is ScreenLockVerifier.VerifyOutcome.Invalid -> errorMsg = "Неверный PIN (осталось попыток: ${res.attemptsLeft})"
+                is ScreenLockVerifier.VerifyOutcome.Invalid -> errorMsg = "Incorrect PIN (attempts left: ${res.attemptsLeft})"
                 ScreenLockVerifier.VerifyOutcome.NotConfigured -> onUnlocked()
                 ScreenLockVerifier.VerifyOutcome.TooManyAttemptsLocked -> onCryptoLock()
             }
@@ -198,7 +198,7 @@ fun ScreenPinLockOverlay(
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp, vertical = 24.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("$secondsLeft", fontSize = 48.sp, fontWeight = FontWeight.Bold, color = if (secondsLeft <= 30) TrezerColors.ErrorRed else Color.White)
-                Text("Осталось до блокировки. Введите PIN, чтобы продолжить", fontSize = 14.sp, color = Color.White, textAlign = TextAlign.Center)
+                Text("Seconds until lock. Enter PIN to continue", fontSize = 14.sp, color = Color.White, textAlign = TextAlign.Center)
                 SecurePhraseBox(buffer = pinBuf, revision = rev, masked = true, placeholder = "••••••")
                 if (errorMsg != null) Text(errorMsg!!, color = TrezerColors.ErrorRed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -209,16 +209,16 @@ fun ScreenPinLockOverlay(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    PinPadKey("Стереть", Modifier.weight(1f)) { if (!verifying) { pinBuf.onKey(Key.Backspace); rev++; errorMsg = null } }
+                    PinPadKey("Clear", Modifier.weight(1f)) { if (!verifying) { pinBuf.onKey(Key.Backspace); rev++; errorMsg = null } }
                     PinPadKey("0", Modifier.weight(1f)) { pushDigit('0') }
-                    PinPadKey("Ввод", Modifier.weight(1f)) { submitPin() }
+                    PinPadKey("Enter", Modifier.weight(1f)) { submitPin() }
                 }
                 Spacer(Modifier.height(4.dp))
                 Button(
                     onClick = onCryptoLock,
                     colors = ButtonDefaults.buttonColors(containerColor = TrezerColors.ErrorRed, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
-                ) { Text("Заблокировать полностью", color = Color.White, fontWeight = FontWeight.Bold) }
+                ) { Text("Lock vault now", color = Color.White, fontWeight = FontWeight.Bold) }
             }
         }
     }

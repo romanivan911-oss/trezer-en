@@ -13,7 +13,6 @@ data class Superblock(
     fun toBytes(): ByteArray {
         val bytes = ByteArray(512)
         
-        // seq (u64) - 8 байт
         bytes[0] = (seq and 0xFF).toByte()
         bytes[1] = ((seq shr 8) and 0xFF).toByte()
         bytes[2] = ((seq shr 16) and 0xFF).toByte()
@@ -23,7 +22,6 @@ data class Superblock(
         bytes[6] = ((seq shr 48) and 0xFF).toByte()
         bytes[7] = ((seq shr 56) and 0xFF).toByte()
         
-        // indexAt (u64) - 8 байт
         bytes[8] = (indexAt.toLong() and 0xFF).toByte()
         bytes[9] = ((indexAt shr 8) and 0xFF).toByte()
         bytes[10] = ((indexAt shr 16) and 0xFF).toByte()
@@ -33,21 +31,16 @@ data class Superblock(
         bytes[14] = 0.toByte() // padding
         bytes[15] = 0.toByte() // padding
         
-        // indexLen (u32) - 4 байта
         bytes[16] = (indexLen and 0xFF).toByte()
         bytes[17] = ((indexLen shr 8) and 0xFF).toByte()
         bytes[18] = ((indexLen shr 16) and 0xFF).toByte()
         bytes[19] = ((indexLen shr 24) and 0xFF).toByte()
         
-        // bitmapHash (32 байта)
         System.arraycopy(bitmapHash, 0, bytes, 20, 32)
         
-        // nonce (24 байта) + nonce1 (24 байта)
         System.arraycopy(nonce, 0, bytes, 52, 24)
         if (nonce1.size == 24) System.arraycopy(nonce1, 0, bytes, 76, 24)
         
-        // reserved (416 байт до конца)
-        // crc32 вычисляется от первых 508 байт
         val crc = CRC32()
         crc.update(bytes, 0, 508)
         val crcValue = crc.value
@@ -64,7 +57,6 @@ data class Superblock(
         fun fromBytesOrNull(bytes: ByteArray): Superblock? {
             if (bytes.size != 512) return null
             
-            // Проверяем CRC
             val crc = CRC32()
             crc.update(bytes, 0, 508)
             val actualCrc = crc.value
@@ -72,7 +64,6 @@ data class Superblock(
             
             if (actualCrc != expectedCrc) return null
             
-            // Читаем поля
             val seq = bytes.readLongBe(0)
             val indexAt = bytes.readIntBe(8)
             val indexLen = bytes.readIntBe(16)
@@ -94,19 +85,15 @@ data class Superblock(
             
             when {
                 superblockA != null && superblockB != null -> {
-                    // Оба валидны — выбираем с наибольшим seq
                     return if (superblockA.seq >= superblockB.seq) superblockA else superblockB
                 }
                 superblockA != null -> {
-                    // Только A валиден
                     return superblockA
                 }
                 superblockB != null -> {
-                    // Только B валиден
                     return superblockB
                 }
                 else -> {
-                    // Оба невалидны
                     return null
                 }
             }

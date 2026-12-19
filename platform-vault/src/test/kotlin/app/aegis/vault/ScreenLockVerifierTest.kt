@@ -8,7 +8,7 @@ class ScreenLockVerifierTest {
     fun `step 18V_10 trivial pins are rejected before Argon2id and strong pin is accepted`() {
         val trivial = listOf("000000", "123456", "654321", "111111", "121212", "123123")
         for (p in trivial) {
-            assertTrue(ScreenLockVerifier.isTrivialPin(p.toCharArray()), "PIN $p должен отклоняться как тривиальный")
+            assertTrue(ScreenLockVerifier.isTrivialPin(p.toCharArray()), "PIN $p must be rejected as trivial")
         }
         assertFalse(ScreenLockVerifier.isTrivialPin("407318".toCharArray()))
 
@@ -34,6 +34,6 @@ class ScreenLockVerifierTest {
 
         val tenth = verifier.verify("999999".toCharArray())
         assertEquals(ScreenLockVerifier.VerifyOutcome.TooManyAttemptsLocked, tenth)
-        assertFalse(verifier.isConfigured(), "После 10 неверных попыток верификатор обязан обнулиться")
+        assertFalse(verifier.isConfigured(), "After 10 failed attempts verifier must wipe itself")
     }
 }

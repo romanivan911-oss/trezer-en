@@ -7,7 +7,7 @@ import java.io.File
 class NameRulesTest {
 
     @Test
-    fun `проверка запрещённых имён`() {
+    fun `rejects forbidden file names`() {
         val forbiddenNames = listOf(
             "/",
             "../",
@@ -31,10 +31,10 @@ class NameRulesTest {
     }
 
     @Test
-    fun `проверка разрешённых имён`() {
+    fun `accepts valid file names`() {
         val allowedNames = listOf(
-            "договор (копия).txt",
-            "записи 14.12.md",
+            "contract (copy).txt",
+            "notes 14.12.md",
             "file.txt",
             "test.md",
             "a",
@@ -53,13 +53,13 @@ class NameRulesTest {
     }
 
     @Test
-    fun `проверка максимальной длины имени`() {
-        val longName = "a".repeat(256) // 256 байт в UTF-8
+    fun `enforces maximum file name length`() {
+        val longName = "a".repeat(256)
         assertThrows<IllegalArgumentException> {
             NameRules.validate(longName)
         }
 
-        val validName = "a".repeat(255) // 255 байт в UTF-8
+        val validName = "a".repeat(255)
         NameRules.validate(validName)
     }
 }

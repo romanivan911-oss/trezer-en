@@ -1,33 +1,33 @@
-# Модель безопасности «Оберег» (Aegis Vault)
+# TREZER EN Security Model
 
-## Разрешения и поверхности атаки
+## Permissions and Attack Surface
 
-Одно разрешение — микрофон, для голосового ввода. Камеры нет: QR-карта только выводится на печать, восстановление—ручным вводом.
+The sole permission in the release APK is the microphone (`RECORD_AUDIO`), used exclusively for local offline voice dictation. There is no camera permission: recovery cards are printed or written down on paper, and recovery is performed manually via the built-in keyboard.
 
-## Блокировка и защита сессии
+## Locking and Session Protection
 
-Блокировка — 180 секунд до PIN-оверлея при возврате из фона и настраиваемый таймер автоблокировки бездействия (1, 3 или 5 минут, по умолчанию 3 минуты) до полного обнуления ключа. Кнопка блокировки обнуляет ключ немедленно и требует фразы, а не PIN: она предназначена для ситуации, когда рядом человек.
+Switching away from the app or **30 seconds** of inactivity (`PIN_IDLE_MS = 30_000`) activates the 6-digit PIN overlay (`Argon2id`, 10 attempts max), while returning from the background within **180 seconds (3 minutes)** unlocks via PIN without re-entering the 7-word passphrase. After **180 seconds** or upon tapping the red **Lock** button, the `DEK` is immediately zeroed in RAM and the full 7-word passphrase is required again.
 
-PIN-замок не защищает от собеседника, который может попросить разблокировать. От этого защищает только кнопка блокировки и потеря ключа.
+A PIN overlay does not protect against someone beside you demanding that you unlock the phone; only the immediate **Lock** button and zeroing the key in RAM protect against that scenario.
 
-## Релизная сборка и верификация артефакта
+## Release Build and Artifact Verification
 
-Релизная сборка (`assembleRelease`) собирается с R8 (`isMinifyEnabled = true`, `isShrinkResources = true`), `debuggable = false` и проверяется скриптом `scripts/check.sh` непосредственно по собранному APK-файлу через `aapt dump permissions` и `aapt dump badging`, а не только по исходному коду.
+Release builds (`assembleRelease`) are compiled with R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) and `debuggable = false`, and are verified by `scripts/check.sh` directly against the packaged APK via `aapt dump permissions` and `aapt dump badging`.
 
-## Встроенная клавиатура и защита ввода фразы
+## Built-in Keyboard and Passphrase Entry Isolation
 
-Используются две поверхности изолированной клавиатуры (с отключением системного IME): при создании фразы (Create) раскладка перемешивается через CSPRNG против подглядывания за движениями пальцев; при вводе фразы (Enter) раскладка фиксирована и подсказки берутся только из словаря 4096 слов без истории, чтобы экран не выдавал факт вхождения слова в словарь.
+The system IME is blocked at the Compose level in favor of the isolated `VaultKeyboard` (fixed 26-letter QWERTY layout with dictionary suggestions drawn exclusively from the 4,096-word English wordlist without learning history, so screen observations never leak whether a word belongs to the dictionary).
 
-## Копия контейнера и перенос
+## Container Backups and Portability
 
-Копия контейнера не ослабляет защиту: копии побайтово идентичны, соль одна, стоимость подбора та же. Дуресс-фраза в копии тоже даёт маркер, а не ключ.
+Creating a backup strips the device-bound `Android Keystore` envelope strictly in RAM and produces an encrypted `AEGS v2` file with the same salt and Argon2id cost. A duress passphrase inside a backup triggers the duress marker rather than deriving a decryption key.
 
-Копия может лежать в облаке. Провайдер увидит размер, время изменения и как часто файл меняется; содержимое и имена—нет.
+Backups can safely be stored on USB drives or cloud folders: a storage provider can only see file size, modification timestamps, and update frequency—never note contents or file names.
 
-Стирание уничтожает контейнер на этом устройстве. Ранее сделанные копии остаются и уничтожаются только вместе с фразой.
+Wiping a container destroys it on the current device; previously exported external backups remain intact until destroyed along with the passphrase.
 
+## Whisper Model Import Policy and Session Timers (v1.0.0-en)
 
-## Политика импорта моделей Whisper и таймеры сессии (v1.1.1)
-* **Отсутствие сетевого разрешения (`INTERNET`):** загрузка квантованных моделей `ggml-*.bin` выполняется пользователем через системный браузер (`Intent.ACTION_VIEW`), а импорт — локально через SAF (`OpenDocument`). Модель считается доверенной по выбору пользователя; при импорте проверяются сигнатура `ggml` и точное совпадение размера файла с эталонным `expectedBytes` выбранного профиля (`tiny` / `base` / `small`).
-* **Таймеры блокировки:** переход в режим быстрого 6-значного PIN-оверлея (`Argon2id`) происходит при сворачивании приложения или через `30 секунд` бездействия (`PIN_IDLE_MS = 30_000`); полная криптографическая блокировка с затиранием `DEK` в RAM — по истечении `180 секунд` (`3 минуты`) открытого окна или настраиваемого таймера автоблокировки (`1 / 3 / 5 минут`).
-* **Автономная расшифровка на ПК:** в комплект поставки включены кроссплатформенный скрипт `docs/decryptor.py` и автономный исполняемый файл `TrezerDecryptor.exe` для расшифровки резервных копий и архивов `.trezer` без установки Python.
+* **Zero Network Permissions (`INTERNET`):** Quantized `ggml-*.en-*.bin` models are downloaded by the user via the system browser (`Intent.ACTION_VIEW`) and imported locally via SAF (`OpenDocument`). Upon import, the app verifies the `ggml` magic header and exact byte size (`expectedBytes`) for the selected profile (`tiny.en` / `base.en` / `small.en`).
+* **Session Timers:** Quick 6-digit PIN overlay (`Argon2id`) engages when backgrounding the app or after `30 seconds` of inactivity (`PIN_IDLE_MS = 30_000`); full cryptographic lock with `DEK` zeroing in RAM triggers after `180 seconds` (`3 minutes`).
+* **Standalone Desktop Decryption:** Cross-platform `docs/decryptor.py` and standalone `TrezerDecryptor.exe` (`docs/decryptor_gui.py`) decrypt container backups (`.bin`) and selective archives (`.trezer`) offline without requiring Python on the target Windows machine.

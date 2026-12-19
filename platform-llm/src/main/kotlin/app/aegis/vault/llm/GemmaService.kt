@@ -60,7 +60,7 @@ object GemmaModelStore {
     }
 
     fun importFromUri(context: Context, uri: Uri, onProgress: (Int) -> Unit = {}): ModelImportResult {
-        if (Build.SUPPORTED_64_BIT_ABIS.isEmpty()) return ModelImportResult.Rejected("Требуется 64-битное устройство")
+        if (Build.SUPPORTED_64_BIT_ABIS.isEmpty()) return ModelImportResult.Rejected("A 64-bit device is required")
         var displayName = ""
         var reportedSize = -1L
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
@@ -71,10 +71,10 @@ object GemmaModelStore {
                 if (si >= 0 && !c.isNull(si)) reportedSize = c.getLong(si)
             }
         }
-        if (reportedSize in 0 until MIN_MODEL_BYTES) return ModelImportResult.Rejected("Это не похоже на модель (меньше 25 МБ)")
+        if (reportedSize in 0 until MIN_MODEL_BYTES) return ModelImportResult.Rejected("File is too small to be a valid model (< 25 MB)")
         val noBackup = context.noBackupFilesDir
         if (reportedSize > 0L && noBackup.usableSpace < reportedSize + DISK_HEADROOM_BYTES) {
-            return ModelImportResult.Rejected("Недостаточно свободного места на диске")
+            return ModelImportResult.Rejected("Insufficient free storage space")
         }
         val target = modelFile(noBackup)
         target.parentFile?.mkdirs()
@@ -84,7 +84,7 @@ object GemmaModelStore {
         var total = 0L
         var lastPct = -1
         try {
-            val input = context.contentResolver.openInputStream(uri) ?: return ModelImportResult.Rejected("Не удалось открыть выбранный файл")
+            val input = context.contentResolver.openInputStream(uri) ?: return ModelImportResult.Rejected("Failed to open selected file")
             input.use { stream ->
                 FileOutputStream(part).use { fos ->
                     val buf = ByteArray(1024 * 1024)
@@ -103,19 +103,19 @@ object GemmaModelStore {
                     fos.fd.sync()
                 }
             }
-            if (total < MIN_MODEL_BYTES) { part.delete(); return ModelImportResult.Rejected("Это не похоже на модель (меньше 25 МБ)") }
+            if (total < MIN_MODEL_BYTES) { part.delete(); return ModelImportResult.Rejected("File is too small to be a valid model (< 25 MB)") }
             val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
             if (displayName.equals("gemma-4-E2B-it.litertlm", ignoreCase = true) && !sha256.equals(EXPECTED_GEMMA4_E2B_SHA256, ignoreCase = true)) {
                 part.delete()
-                return ModelImportResult.Rejected("Контрольная сумма SHA-256 не совпала — файл повреждён")
+                return ModelImportResult.Rejected("SHA-256 checksum mismatch — file is corrupted")
             }
             if (target.exists()) target.delete()
-            if (!part.renameTo(target)) { part.delete(); return ModelImportResult.Rejected("Не удалось сохранить файл модели") }
+            if (!part.renameTo(target)) { part.delete(); return ModelImportResult.Rejected("Failed to save model file") }
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString("sha256", sha256).putLong("size", total).apply()
             return ModelImportResult.Ready(target, total, sha256)
         } catch (e: Exception) {
             part.delete()
-            return ModelImportResult.Rejected("Ошибка импорта модели")
+            return ModelImportResult.Rejected("Model import error")
         }
     }
 }
@@ -150,7 +150,7 @@ class GemmaService : Service() {
         val file = GemmaModelStore.modelFile(noBackupFilesDir)
         if (!file.exists() || file.length() < GemmaModelStore.MIN_MODEL_BYTES) {
             modelReady = false
-            return STATE_NOT_INSTALLED to "Модель не установлена"
+            return STATE_NOT_INSTALLED to "Model not installed"
         }
         if (modelReady) return STATE_READY to null
         val availBefore = queryAvailableRamBytes()
@@ -158,13 +158,13 @@ class GemmaService : Service() {
         val loadedBytes = backend.loadModel(file.absolutePath)
         if (loadedBytes <= 0L) {
             modelReady = false
-            return STATE_ERROR to (LiteRtLmBackend.lastError ?: "Ошибка загрузки движка ($loadedBytes)")
+            return STATE_ERROR to (LiteRtLmBackend.lastError ?: "Engine load error ($loadedBytes)")
         }
         val nativeAfter = Debug.getNativeHeapAllocatedSize()
         if (!MemoryBudgetGuard.isNativeHeapWithinBudget(availBefore, nativeBefore, nativeAfter)) {
             backend.unloadModel()
             modelReady = false
-            return STATE_ERROR to "Недостаточно свободной ОЗУ после загрузки модели (требуется запас 400 МБ)"
+            return STATE_ERROR to "Insufficient free RAM after loading model (400 MB headroom required)"
         }
         modelReady = true
         return STATE_READY to null

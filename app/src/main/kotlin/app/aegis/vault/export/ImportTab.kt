@@ -37,34 +37,34 @@ internal fun ImportTab(
     fun clear() { picked = emptyList(); pickedInfo = emptyList() }
 
     Column(Modifier.fillMaxSize()) {
-        Text("Файлы лягут в контейнер в зашифрованном виде — один commit на всю пачку, временных файлов на диске нет.", fontSize = 13.sp, color = TrezerColors.TextCaption)
+        Text("Files are written encrypted into the container in a single commit with no temporary files on disk.", fontSize = 13.sp, color = TrezerColors.TextCaption)
         Spacer(Modifier.height(10.dp))
         if (picked.isEmpty()) {
             OutlinedButton(
                 onClick = { onExternalPickerOpen(true); open.launch(arrayOf("*/*")) },
                 enabled = !state.busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)
-            ) { Text("Выбрать .txt или .md (можно несколько)") }
+            ) { Text("Choose .txt or .md (multiple allowed)") }
         } else {
             LazyColumn(Modifier.weight(1f)) {
                 items(pickedInfo) { p ->
                     Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Column(Modifier.padding(10.dp)) {
                             Text(p.name, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary)
-                            Text(if (p.size >= 0) "${p.size} Б" else "размер неизвестен", fontSize = 12.sp, color = TrezerColors.TextCaption)
+                            Text(if (p.size >= 0) "${p.size} B" else "unknown size", fontSize = 12.sp, color = TrezerColors.TextCaption)
                         }
                     }
                 }
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { clear() }, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("Другой файл") }
+                OutlinedButton(onClick = { clear() }, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("Clear selection") }
                 Button(
                     onClick = { onUserActivity(); state.startImport(context, picked, source, existingNames) { clear(); onRefreshNames() } },
                     enabled = !state.busy, modifier = Modifier.weight(1f)
-                ) { Text(if (state.busy) "Загружаю…" else "Загрузить") }
+                ) { Text(if (state.busy) "Importing…" else "Import") }
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text("До ${VaultImport.MAX_FILES} файлов за раз, до ${VaultImport.MAX_BYTES / 1024} КБ каждый (до ${VaultImport.TOTAL_MAX_BYTES / (1024 * 1024)} МБ), только UTF-8.", fontSize = 12.sp, color = TrezerColors.TextCaption)
+        Text("Up to ${VaultImport.MAX_FILES} files per batch, up to ${VaultImport.MAX_BYTES / 1024} KB each (max ${VaultImport.TOTAL_MAX_BYTES / (1024 * 1024)} MB), UTF-8 only.", fontSize = 12.sp, color = TrezerColors.TextCaption)
     }
 }

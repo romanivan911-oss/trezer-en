@@ -18,7 +18,7 @@ class KeyboardSecurityTest {
         assertEquals(1, ctrl.activeSlotIndex())
         assertFalse(ctrl.isReadyToSubmit())
 
-        for (ch in "яяяя") ctrl.onKey(Key.CharKey(ch))
+        for (ch in "zzzz") ctrl.onKey(Key.CharKey(ch))
         assertEquals(SlotVisualState.UnknownRed, ctrl.slotState(1))
         assertNotNull(ctrl.errorMessage())
         assertFalse(ctrl.onKey(Key.Submit))
@@ -46,9 +46,9 @@ class KeyboardSecurityTest {
     }
 
     @Test
-    fun `step 18H create and enter modes share fixed 32-letter layout`() {
-        assertEquals(Layouts.ruRows, Layouts.rowsForMode(PhraseInputMode.Enter))
-        assertEquals(Layouts.ruRows, Layouts.rowsForMode(PhraseInputMode.Create, FixedRandom(99L)))
-        assertEquals(32, Layouts.ruRows.flatten().toSet().size)
+    fun `step 18H create and enter modes share fixed 26-letter QWERTY layout`() {
+        assertEquals(Layouts.enRows, Layouts.rowsForMode(PhraseInputMode.Enter))
+        assertEquals(Layouts.enRows, Layouts.rowsForMode(PhraseInputMode.Create, FixedRandom(99L)))
+        assertEquals(26, Layouts.enRows.flatten().toSet().size)
     }
 }

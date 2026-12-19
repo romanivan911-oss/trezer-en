@@ -31,31 +31,31 @@ fun BackupScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(enabled = !isCopying, onClick = onBack) { Text("← Назад", color = TrezerColors.NeonLilac, fontWeight = FontWeight.Bold) }
+                TextButton(enabled = !isCopying, onClick = onBack) { Text("← Back", color = TrezerColors.NeonLilac, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.width(8.dp))
-                Text("Копия контейнера", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Container backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
 
             Text(
-                "Файл зашифрован, копию можно хранить где угодно—без фразы бесполезна.",
+                "The file is encrypted; you can store the backup anywhere—without the passphrase it is useless.",
                 style = MaterialTheme.typography.bodyMedium, color = Color.White
             )
             Text(
-                "Фраза хранится отдельно, копия не заменяет бумажную карту.",
+                "Keep your passphrase separate; a backup does not replace your paper recovery card.",
                 style = MaterialTheme.typography.bodyMedium, color = Color.White
             )
             Text(
-                "Файл можно сохранить на флешку или в папку облака—содержимое остаётся зашифрованным.",
+                "You can save the file to a USB drive or cloud folder—its contents remain encrypted.",
                 style = MaterialTheme.typography.bodyMedium, color = Color.White,
                 fontWeight = FontWeight.Medium
             )
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Последняя копия: $lastCopyLabel", fontWeight = FontWeight.SemiBold)
+                    Text("Last backup: $lastCopyLabel", fontWeight = FontWeight.SemiBold)
                     if (copyState.hasUnbackedChanges(currentSeq)) {
                         Text(
-                            "Есть изменения с прошлой копии",
+                            "Unbacked changes since last backup",
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
@@ -64,7 +64,7 @@ fun BackupScreen(
             }
 
             Text(
-                "Подсказка: сохраните в «Загрузки»—так файл виден по кабелю.",
+                "Tip: save to Downloads so the file is accessible over USB cable.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -74,7 +74,7 @@ fun BackupScreen(
                 val pct = (fraction * 100f).toInt()
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-                    Text("Копирование: $pct% ($copiedBytes / $totalBytes байт)", style = MaterialTheme.typography.bodySmall)
+                    Text("Copying: $pct% ($copiedBytes / $totalBytes bytes)", style = MaterialTheme.typography.bodySmall)
                 }
             }
 
@@ -92,19 +92,19 @@ fun BackupScreen(
                 onClick = onSaveCopyClick,
                 modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
             ) {
-                Text("Сохранить копию · $sizeMiB МиБ", fontWeight = FontWeight.Bold)
+                Text("Save backup · $sizeMiB MiB", fontWeight = FontWeight.Bold)
             }
         }
     }
 }
 
 private fun formatCopyAge(lastCopyAtMs: Long, nowMs: Long): String {
-    if (lastCopyAtMs <= 0L) return "не делалась"
+    if (lastCopyAtMs <= 0L) return "never"
     val diffDays = ((nowMs - lastCopyAtMs).coerceAtLeast(0L)) / (24L * 60L * 60L * 1000L)
     return when {
-        diffDays == 0L -> "сегодня"
-        diffDays == 1L -> "1 день назад"
-        diffDays in 2L..4L -> "$diffDays дня назад"
-        else -> "$diffDays дней назад"
+        diffDays == 0L -> "today"
+        diffDays == 1L -> "1 day ago"
+        diffDays in 2L..4L -> "$diffDays days ago"
+        else -> "$diffDays days ago"
     }
 }

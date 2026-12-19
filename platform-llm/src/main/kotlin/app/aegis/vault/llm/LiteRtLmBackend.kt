@@ -28,13 +28,13 @@ object LiteRtLmBackend : LlmBackend {
 
     override fun loadModel(path: String): Long = synchronized(lock) {
         val file = File(path)
-        if (!file.exists() || !file.isFile) { lastError = "Файл модели не найден"; return -2L }
+        if (!file.exists() || !file.isFile) { lastError = "Model file not found"; return -2L }
         if (loadedPath == path && (isWhisperLoaded || engine?.isInitialized() == true)) return file.length()
         unloadLocked()
         if (isGgmlWhisper(file)) {
             val res = GemmaNativeEngine.loadModel(path)
             if (res > 0L) { isWhisperLoaded = true; loadedPath = path; lastError = null; return res }
-            lastError = "Ошибка загрузки Whisper ($res)"; return res
+            lastError = "Whisper load error ($res)"; return res
         }
         return try {
             val cachePath = File(file.parentFile, "cache").apply { mkdirs() }.absolutePath
@@ -56,9 +56,9 @@ object LiteRtLmBackend : LlmBackend {
         for (i in 0 until lengthBytes) directBuffer.put(i, 0)
         val wav = wrapPcm16MonoToWav(pcm, 16_000); pcm.fill(0)
         return try {
-            val sys = Contents.of(Content.Text("Ты автономный транскрибатор русской речи. Расшифруй аудио дословно на русском языке, без комментариев."))
+            val sys = Contents.of(Content.Text("You are an offline English speech transcriber. Transcribe the audio verbatim in English without commentary."))
             eng.createConversation(ConversationConfig(systemInstruction = sys)).use { conv ->
-                conv.sendMessage(Contents.of(Content.AudioBytes(wav), Content.Text(prompt.ifBlank { "Расшифруй речь на русском языке." }))).toString().trim()
+                conv.sendMessage(Contents.of(Content.AudioBytes(wav), Content.Text(prompt.ifBlank { "Transcribe speech in English." }))).toString().trim()
             }
         } catch (t: Throwable) {
             lastError = "${t.javaClass.simpleName}: ${t.message}"; ""

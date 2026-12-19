@@ -26,8 +26,8 @@ fun HelpScreen(
     val context = LocalContext.current
     val isDebug = remember { DiagnosticExport.isDebugBuild(context) }
     val lines = remember {
-        runCatching { context.assets.open("help_ru.md").bufferedReader(Charsets.UTF_8).use { it.readLines() } }
-            .getOrDefault(listOf("Справка не найдена."))
+        runCatching { context.assets.open("help_en.md").bufferedReader(Charsets.UTF_8).use { it.readLines() } }
+            .getOrDefault(listOf("Help file not found."))
     }
     var confirmDiag by remember { mutableStateOf(false) }
     var diagMessage by remember { mutableStateOf<String?>(null) }
@@ -39,19 +39,19 @@ fun HelpScreen(
     if (confirmDiag) {
         AlertDialog(
             onDismissRequest = { confirmDiag = false },
-            title = { Text("Отправить журнал отладки?") },
-            text = { Text("Журнал содержит только коды событий и тайминги (без текста заметок и паролей). Временный файл будет очищен автоматически.") },
+            title = { Text("Share debug log?") },
+            text = { Text("The log contains only event codes and timings (no note text or passphrases). The temporary file is deleted automatically.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDiag = false
                     onUserActivity()
                     DiagnosticExport.shareDebugLog(context, onPickerOpen).fold(
-                        onSuccess = { diagMessage = "Окно отправки журнала открыто" },
-                        onFailure = { diagMessage = "Ошибка экспорта: \${it.javaClass.simpleName}" }
+                        onSuccess = { diagMessage = "Share sheet opened" },
+                        onFailure = { diagMessage = "Export error: \${it.javaClass.simpleName}" }
                     )
-                }) { Text("Отправить") }
+                }) { Text("Share") }
             },
-            dismissButton = { TextButton(onClick = { confirmDiag = false }) { Text("Отмена") } }
+            dismissButton = { TextButton(onClick = { confirmDiag = false }) { Text("Cancel") } }
         )
     }
 
@@ -59,8 +59,8 @@ fun HelpScreen(
         Modifier.fillMaxSize().background(TrezerColors.Background).statusBarsPadding().navigationBarsPadding().padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Помощь", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary, modifier = Modifier.weight(1f))
-            TextButton(onClick = { onUserActivity(); onClose() }) { Text("Закрыть") }
+            Text("Help", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary, modifier = Modifier.weight(1f))
+            TextButton(onClick = { onUserActivity(); onClose() }) { Text("Close") }
         }
         Spacer(Modifier.height(8.dp))
         Column(
@@ -90,7 +90,7 @@ fun HelpScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Скопировать / отправить журнал (Debug)")
+                Text("Copy / share debug log (Debug)")
             }
         }
     }

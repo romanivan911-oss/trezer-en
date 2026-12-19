@@ -2,12 +2,7 @@ package app.aegis.vault
 
 import java.security.MessageDigest
 
-/**
- * Шаги 18В.1, 18В.3, 18В.5, 18В.11, 18В.13:
- * Верификатор 6-значного экранного PIN живёт исключительно в RAM,
- * не пишется в файл контейнера, умирает вместе с DEK при lockNow,
- * отклоняет тривиальные PIN до Argon2id и блокирует сессию после 10 неверных попыток.
- */
+
 class ScreenLockVerifier(
     private val kdf: Argon2 = Argon2id(),
     private val random: RandomSource = Csprng(),
@@ -19,13 +14,9 @@ class ScreenLockVerifier(
         fun isTrivialPin(pin: CharArray): Boolean {
             if (pin.size != 6) return true
             if (pin.any { it !in '0'..'9' }) return true
-            // 1. Все 6 цифр одинаковые (000000, 111111, ...)
             if (pin.all { it == pin[0] }) return true
-            // 2. Повтор пары цифр трижды (121212, 343434, ...)
             if (pin[0] == pin[2] && pin[2] == pin[4] && pin[1] == pin[3] && pin[3] == pin[5]) return true
-            // 3. Повтор тройки цифр дважды (123123, 456456, ...)
             if (pin[0] == pin[3] && pin[1] == pin[4] && pin[2] == pin[5]) return true
-            // 4. Монотонная арифметическая последовательность (+1 или -1 на каждом шаге: 123456, 654321, ...)
             val step = pin[1].code - pin[0].code
             if (step == 1 || step == -1) {
                 var seq = true
@@ -51,10 +42,7 @@ class ScreenLockVerifier(
     @Synchronized
     fun failedCount(): Int = failedAttempts
 
-    /**
-     * Устанавливает новый 6-значный PIN только в RAM.
-     * Возвращает false, если PIN тривиальный (отклоняется до Argon2id).
-     */
+    
     @Synchronized
     fun setPin(newPin: CharArray): Boolean {
         if (isTrivialPin(newPin)) return false
@@ -122,10 +110,7 @@ class ScreenLockVerifier(
     }
 }
 
-/**
- * Шаг 18В.11: держатель верификатора уровня приложения, переживающий пересоздание Activity
- * внутри 180-секундного окна и стираемый вместе с DEK при lockNow.
- */
+
 object AppScreenLockHolder {
     private var instance: ScreenLockVerifier? = null
 

@@ -36,8 +36,8 @@ fun EditorScreen(
     DisposableEffect(isHoldingMic) { if (isHoldingMic) view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
 
     fun transcribe(pcm: ByteArray) {
-        if (pcm.isEmpty()) { voiceStatus = "Запись пустая — не услышано ни звука"; onDiagEvent("MIC_RECORD_ERROR"); return }
-        voiceStatus = "Распознаю…"
+        if (pcm.isEmpty()) { voiceStatus = "Recording is empty — no audio captured"; onDiagEvent("MIC_RECORD_ERROR"); return }
+        voiceStatus = "Transcribing…"
         onVoiceRecorded(pcm) { recognized ->
             if (recognized.isNotBlank()) {
                 val cur = fieldValue.text; val pos = fieldValue.selection.end.coerceIn(0, cur.length)
@@ -46,10 +46,10 @@ fun EditorScreen(
                 fieldValue = TextFieldValue(next, TextRange(pos + ins.length)); coordinator.onTextChanged(next, pos, pos + ins.length); state = coordinator.currentState(); voiceStatus = null
             } else {
                 voiceStatus = when (val e = voiceEngineState()) {
-                    is LlmEngineState.NotInstalled -> "Модель распознавания не установлена"
-                    is LlmEngineState.Loading -> "Модель ещё загружается — повторите через пару секунд"
-                    is LlmEngineState.Unavailable -> "Распознавание недоступно: ${e.reason}"
-                    is LlmEngineState.Ready -> "Не услышано звука"
+                    is LlmEngineState.NotInstalled -> "Speech recognition model is not installed"
+                    is LlmEngineState.Loading -> "Model is still loading — try again in a few seconds"
+                    is LlmEngineState.Unavailable -> "Speech recognition unavailable: ${e.reason}"
+                    is LlmEngineState.Ready -> "No speech detected"
                 }
                 onDiagEvent("MIC_RECORD_ERROR")
             }
@@ -65,21 +65,21 @@ fun EditorScreen(
     }
 
     val editing = (state as? EditorState.Editing) ?: (state as? EditorState.SaveFailed)?.previous
-    val bannerError = (state as? EditorState.SaveFailed)?.reason ?: when { micDenied -> "Без микрофона диктовка не работает. Печатать можно всегда"; micGrantedHint -> "Разрешение выдано. Удерживайте кнопку диктовки ещё раз"; else -> null }
+    val bannerError = (state as? EditorState.SaveFailed)?.reason ?: when { micDenied -> "Voice dictation requires microphone access. Typing is always available"; micGrantedHint -> "Permission granted. Press and hold the dictation button again"; else -> null }
 
     VaultEditorScreen(
         title = editing?.docName ?: "", format = editing?.format ?: Format.TXT, value = fieldValue,
         onChange = { next -> val (f, t) = changedRange(fieldValue.text, next.text); fieldValue = next; coordinator.onTextChanged(next.text, f, t); state = coordinator.currentState() },
         onApplyBlockStyle = { st -> coordinator.onTextChanged(fieldValue.text, fieldValue.selection.start, fieldValue.selection.end); coordinator.applyBlockStyle(st); val upd = (coordinator.currentState() as? EditorState.Editing)?.text ?: fieldValue.text; fieldValue = TextFieldValue(upd, TextRange(upd.length)); state = coordinator.currentState() },
-        dirty = editing?.dirty == true, saveFailedReason = bannerError, statusMessage = voiceStatus ?: if (isHoldingMic) "Идёт запись… ($voiceSeconds / $maxRecordSeconds с)" else null,
+        dirty = editing?.dirty == true, saveFailedReason = bannerError, statusMessage = voiceStatus ?: if (isHoldingMic) "Recording… ($voiceSeconds / $maxRecordSeconds s)" else null,
         isHoldingMic = isHoldingMic, voiceSeconds = voiceSeconds,
         onMicPressChanged = { pressed ->
             if (pressed) {
-                if (voiceStatus == "Распознаю…") return@VaultEditorScreen
+                if (voiceStatus == "Transcribing…") return@VaultEditorScreen
                 micGrantedHint = false
                 if (!recorder.hasPermission()) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 else if (recorder.start()) { onWarmupModel(); micDenied = false; voiceSeconds = 0; voiceStatus = null; isHoldingMic = true; onDiagEvent("MIC_RECORD_START") }
-                else { micDenied = true; isHoldingMic = false; voiceStatus = "Микрофон не запустился"; onDiagEvent("MIC_RECORD_ERROR") }
+                else { micDenied = true; isHoldingMic = false; voiceStatus = "Failed to start microphone"; onDiagEvent("MIC_RECORD_ERROR") }
             } else stopRecording()
         },
         onSave = { recorder.onBackground(); coordinator.save(System.currentTimeMillis()); state = coordinator.currentState() },

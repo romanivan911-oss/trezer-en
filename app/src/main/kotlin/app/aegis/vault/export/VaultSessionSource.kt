@@ -24,7 +24,7 @@ class VaultSessionSource(
             CommitResult.Corrupt -> CommitOutcome.Corrupt
         }
     } catch (t: Throwable) {
-        CommitOutcome.Failed("Запись в контейнер не удалась: ${t.javaClass.simpleName}")
+        CommitOutcome.Failed("Container write failed: ${t.javaClass.simpleName}")
     }
 
     companion object {

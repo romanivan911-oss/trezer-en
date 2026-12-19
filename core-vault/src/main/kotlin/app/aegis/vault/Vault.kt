@@ -13,10 +13,7 @@ object Vault {
     @PublishedApi
     internal val fileMutex = ReentrantLock()
 
-    /**
-     * Шаги 23.5–23.6: общий мьютекс для commit и чтения/копирования файла контейнера.
-     * Работает и при закрытой сессии.
-     */
+    
     inline fun <T> withStableFile(block: () -> T): T = fileMutex.withLock(block)
     private const val PLAIN_PER_CHUNK = Constants.CHUNK - 16
 
@@ -253,7 +250,7 @@ class VaultSession(
         return CommitResult.Ok(seq)
     }
 
-    /** Строгая фиксация шагов 3, 5, 7 протокола COW-коммита. Порядок менять запрещено. */
+    
     private fun fixate() { io.fsync() }
 
     private fun pickRandom(pool: MutableList<Int>, count: Int): List<Int>? {
@@ -287,12 +284,7 @@ class VaultSession(
         return (hb[off].toInt() and 0xFF) != 0
     }
 
-    /**
-     * Шаг 22.6: атомарная смена/установка слота с защитой от сбоя питания:
-     * 1) запись нового слота в свободный staging-слот 3 -> CRC -> fsync;
-     * 2) запись в целевой слот targetIndex -> CRC -> fsync;
-     * 3) затирание staging-слота 3 -> CRC -> fsync.
-     */
+    
     var poolKeyProvider: PoolKeyProvider? = null
 
     fun setSlotAtomic(
@@ -302,7 +294,7 @@ class VaultSession(
         params: Argon2Params = Header.fromBytes(hb).argon2Params,
         isDuress: Boolean = false
     ) = Vault.withStableFile {
-        require(targetIndex == 0 || targetIndex == 2) { "Целевой слот должен быть 0 или 2" }
+        require(targetIndex == 0 || targetIndex == 2) { "Target slot must be 0 or 2" }
         val saltGlobal = hb.copyOfRange(56, 72)
         val secret32 = if (isDuress) WipeMarker.MARKER else dek
         val newSlotBytes = sealSlotBytes(targetIndex, newPass, saltGlobal, params, secret32, kdf)
@@ -338,9 +330,7 @@ class VaultSession(
         SlotOpResult.Ok
     }
 
-    /**
-     * Шаг 22.5: запрет сделать дуресс-фразу равной основной (сравнение после Argon2id по KEK).
-     */
+    
     fun setDuressPassphrase(
         primaryPass: CharArray,
         duressPass: CharArray,
@@ -363,7 +353,7 @@ class VaultSession(
     }
 
     fun clearSlotAtomic(targetIndex: Int) = Vault.withStableFile {
-        require(targetIndex == 2) { "Удалять можно только дуресс-слот (2)" }
+        require(targetIndex == 2) { "Only duress slot (2) can be removed" }
         val off = 128 + targetIndex * Constants.SLOT_SIZE
         hb.fill(0, off, off + Constants.SLOT_SIZE)
         flushHeaderChunk()
@@ -376,9 +366,7 @@ class VaultSession(
         return salt to hash
     }
 
-    /**
-     * PIN-верификатор экранного замка живёт в RAM, а значение PIN сохраняется в зашифрованной записи __settings внутри контейнера.
-     */
+    
     fun updateScreenLockCredentials(newPin: CharArray, kdf: Argon2) {
         newPin.fill('\u0000')
     }

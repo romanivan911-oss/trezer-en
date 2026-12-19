@@ -1,0 +1,2 @@
+core-crypto/src/main/resources/wordlist_en.txt text eol=lf
+*.sh text eol=lf

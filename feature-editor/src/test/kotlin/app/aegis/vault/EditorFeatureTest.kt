@@ -31,14 +31,14 @@ class EditorFeatureTest {
     @Test
     fun `markdown blocks dirty back guard and explicit save work properly`() {
         val session = createSession()
-        val editor = EditorCoordinator(session, "plan.md", Format.MD, "Пункт 1\nПункт 2")
+        val editor = EditorCoordinator(session, "plan.md", Format.MD, "Item 1\nItem 2")
 
         assertEquals(EditorBackDecision.CloseEditor, editor.onBack())
 
-        editor.onTextChanged("Пункт 1\nПункт 2", selStart = 0, selEnd = 15)
+        editor.onTextChanged("Item 1\nItem 2", selStart = 0, selEnd = 13)
         editor.applyBlockStyle(BlockStyle.BULLET_LIST)
         val afterList = editor.currentState() as EditorState.Editing
-        assertEquals("- Пункт 1\n- Пункт 2", afterList.text)
+        assertEquals("- Item 1\n- Item 2", afterList.text)
         assertTrue(afterList.dirty)
         assertEquals(EditorBackDecision.ConfirmDiscard, editor.onBack())
 
@@ -46,6 +46,6 @@ class EditorFeatureTest {
         val saved = editor.currentState() as EditorState.Editing
         assertFalse(saved.dirty)
         assertEquals(EditorBackDecision.CloseEditor, editor.onBack())
-        assertEquals("- Пункт 1\n- Пункт 2", session.readFile("plan.md")!!.toString(Charsets.UTF_8))
+        assertEquals("- Item 1\n- Item 2", session.readFile("plan.md")!!.toString(Charsets.UTF_8))
     }
 }

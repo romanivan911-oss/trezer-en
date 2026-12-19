@@ -51,7 +51,7 @@ fun SecuritySettingsScreen(
     onDeletePreset: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
-    var mode by remember { mutableStateOf(0) } // 0 = меню, 1 = смена PIN, 2 = смена основной фразы
+    var mode by remember { mutableStateOf(0) } // 0 = menu, 1 = change PIN, 2 = change primary passphrase
     var statusMsg by remember { mutableStateOf<String?>(null) }
 
     TrezerGearsBackground {
@@ -60,7 +60,7 @@ fun SecuritySettingsScreen(
                 onVerifyOldPin = onVerifyOldPin,
                 onSaveNewPin = { newPin ->
                     val ok = onSaveNewPin(newPin)
-                    if (ok) { statusMsg = "6-значный PIN обновлён"; mode = 0 }
+                    if (ok) { statusMsg = "6-digit PIN updated"; mode = 0 }
                     ok
                 },
                 onCancel = { mode = 0 }
@@ -69,7 +69,7 @@ fun SecuritySettingsScreen(
                 onCommitNewPhrase = { cur, next ->
                     val ok = onChangePrimaryPhrase(cur, next)
                     if (ok) {
-                        statusMsg = "Основная фраза из 7 слов обновлена"
+                        statusMsg = "Primary 7-word passphrase updated"
                         mode = 0
                     }
                     ok
@@ -86,9 +86,9 @@ fun SecuritySettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onBack) { Text("← Назад") }
+                    TextButton(onClick = onBack) { Text("← Back") }
                     Spacer(Modifier.width(8.dp))
-                    Text("Безопасность и ключи", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Security & Keys", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
                 }
                 if (statusMsg != null) {
                     Text(statusMsg!!, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
@@ -98,7 +98,7 @@ fun SecuritySettingsScreen(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))
                 ) {
                     Text(
-                        "Для удобства пользования в первую очередь добавьте 6-значный PIN-код ниже — тогда при сворачивании приложения не придётся каждый раз вводить 7 слов.",
+                        "For daily convenience, set a 6-digit PIN below first—so you will not have to re-enter all 7 words every time you switch away from the app.",
                         fontSize = 13.sp, lineHeight = 18.sp, color = Color.White,
                         modifier = Modifier.padding(14.dp)
                     )
@@ -107,18 +107,18 @@ fun SecuritySettingsScreen(
                 Button(
                     onClick = { statusMsg = null; mode = 1 },
                     modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
-                ) { Text("Сменить 6-значный PIN") }
+                ) { Text("Change 6-digit PIN") }
 
                 Button(
                     onClick = { statusMsg = null; mode = 2 },
                     modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
-                ) { Text("Сменить основную фразу (7 слов)") }
+                ) { Text("Change primary passphrase (7 words)") }
 
                 Button(
                     onClick = { statusMsg = null; onOpenSlots() },
                     colors = ButtonDefaults.buttonColors(containerColor = TrezerColors.ErrorRed, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
-                ) { Text("Дуресс-слот (фраза принуждения)", color = Color.White, fontWeight = FontWeight.Bold) }
+                ) { Text("Duress slot (panic passphrase)", color = Color.White, fontWeight = FontWeight.Bold) }
 
                 Card(modifier = Modifier.fillMaxWidth()) {
                     val clipboard = LocalClipboardManager.current
@@ -138,26 +138,26 @@ fun SecuritySettingsScreen(
                     val installedItems = presets.filter { it.installed }
                     val activeInstalled = installedItems.firstOrNull { it.selected } ?: installedItems.firstOrNull()
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Распознавание речи", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                        Text("Speech recognition", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
                         if (activeInstalled != null) {
                             Text(
-                                "Установлена и активна: ${activeInstalled.title} (${activeInstalled.quality.substringBefore(" —")})",
+                                "Installed and active: ${activeInstalled.title} (${activeInstalled.quality.substringBefore(" —")})",
                                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF4ADE80)
                             )
                         } else {
                             Text(
-                                "Модель не установлена. Скачайте нужную модель и нажмите зелёную кнопку «Импорт».",
+                                "No model installed. Download a model below and tap the green \"Import\" button.",
                                 fontSize = 13.sp, color = Color(0xFFFBBF24)
                             )
                         }
                         Text(
-                            "1. Нажмите «Скачать» напротив нужной модели — браузер загрузит файл в «Загрузки».\n2. Вернитесь сюда и нажмите «Импорт».",
+                            "1. Tap \"Download\" next to a model—your browser will save it to Downloads.\n2. Return here and tap \"Import\".",
                             fontSize = 13.sp,
                             color = Color.White
                         )
                         if (downloadedTitle != null) {
                             Text(
-                                "Загрузка «$downloadedTitle» открыта в браузере (ссылка также скопирована). После скачивания нажмите «Импорт».",
+                                "Download for \"$downloadedTitle\" opened in browser (URL also copied). Once downloaded, tap \"Import\".",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -165,8 +165,8 @@ fun SecuritySettingsScreen(
                         presets.forEach { item ->
                             val isBusy = importingPresetId == item.id
                             val badge = when {
-                                item.installed && item.selected -> " • Установлена (активна)"
-                                item.installed -> " • Установлена"
+                                item.installed && item.selected -> " • Installed (active)"
+                                item.installed -> " • Installed"
                                 else -> ""
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -179,8 +179,8 @@ fun SecuritySettingsScreen(
                                 Text(item.quality, fontSize = 13.sp, color = Color.White)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (item.installed) {
-                                        if (!item.selected) OutlinedButton(onClick = { onSelectPreset(item.id) }, enabled = importingPresetId == null, modifier = Modifier.weight(1f)) { Text("Выбрать") }
-                                        Button(onClick = { onDeletePreset(item.id) }, enabled = importingPresetId == null, colors = ButtonDefaults.buttonColors(containerColor = TrezerColors.ErrorRed, contentColor = Color.White), modifier = Modifier.weight(1f)) { Text("Удалить", color = Color.White) }
+                                        if (!item.selected) OutlinedButton(onClick = { onSelectPreset(item.id) }, enabled = importingPresetId == null, modifier = Modifier.weight(1f)) { Text("Select") }
+                                        Button(onClick = { onDeletePreset(item.id) }, enabled = importingPresetId == null, colors = ButtonDefaults.buttonColors(containerColor = TrezerColors.ErrorRed, contentColor = Color.White), modifier = Modifier.weight(1f)) { Text("Delete", color = Color.White) }
                                     } else {
                                         if (item.downloadUrl.isNotEmpty()) {
                                             OutlinedButton(
@@ -194,7 +194,7 @@ fun SecuritySettingsScreen(
                                                 },
                                                 enabled = importingPresetId == null,
                                                 modifier = Modifier.weight(1f)
-                                            ) { Text("Скачать") }
+                                            ) { Text("Download") }
                                         }
                                         val isReadyToImport = downloadedPresetId == item.id
                                         Button(
@@ -207,7 +207,7 @@ fun SecuritySettingsScreen(
                                             },
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            Text(if (isBusy) "$importPct%" else "Импорт", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                            Text(if (isBusy) "$importPct%" else "Import", color = Color.White, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                 }
@@ -255,12 +255,12 @@ private fun PinChangeFlow(
                 0 -> {
                     val ok = onVerifyOldPin(entered)
                     entered.fill('\u0000')
-                    if (ok) step = 1 else err = "Неверный текущий PIN"
+                    if (ok) step = 1 else err = "Incorrect current PIN"
                 }
                 1 -> {
                     if (ScreenLockVerifier.isTrivialPin(entered)) {
                         entered.fill('\u0000')
-                        err = "Слишком простой PIN. Выберите другую комбинацию из 6 цифр."
+                        err = "PIN is too simple. Choose a different 6-digit combination."
                     } else {
                         firstNewPin?.fill('\u0000')
                         firstNewPin = entered
@@ -280,7 +280,7 @@ private fun PinChangeFlow(
                         firstNewPin?.fill('\u0000')
                         firstNewPin = null
                         step = 1
-                        err = "PIN не совпадает. Введите новый PIN заново."
+                        err = "PINs do not match. Enter the new PIN again."
                     }
                 }
             }
@@ -288,15 +288,15 @@ private fun PinChangeFlow(
     }
 
     val title = when (step) {
-        0 -> "Введите текущий 6-значный PIN"
-        1 -> "Введите новый 6-значный PIN"
-        else -> "Повторите новый 6-значный PIN"
+        0 -> "Enter current 6-digit PIN"
+        1 -> "Enter new 6-digit PIN"
+        else -> "Confirm new 6-digit PIN"
     }
 
     NoSystemImeContainer {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 52.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.fillMaxWidth()) { TextButton(onClick = onCancel) { Text("Отмена") } }
+                Row(Modifier.fillMaxWidth()) { TextButton(onClick = onCancel) { Text("Cancel") } }
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
                 SecurePhraseBox(buffer = buf, revision = rev, masked = true, placeholder = "")
                 if (err != null) Text(err!!, color = MaterialTheme.colorScheme.error)
@@ -338,7 +338,7 @@ private fun PhraseChangeFlow(
     onCancel: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableStateOf(0) } // 0=ввод текущей, 1=показ новой по 1 слову, 2=проверка 3 слов
+    var stage by remember { mutableStateOf(0) } // 0 = enter current, 1 = reveal new word-by-word, 2 = verify 3 words
     val curCtrl = remember { PhraseRowsController(displayNumbers = (1..7).toList(), expectedWords = null, dictionary = Mnemonic.WORDS_LIST) }
     val proxy = remember { SecureKeyBuffer(32) }
     var rev by remember { mutableStateOf(0) }
@@ -363,10 +363,10 @@ private fun PhraseChangeFlow(
 
     Column(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 56.dp, bottom = 16.dp), Arrangement.SpaceBetween) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth()) { TextButton(enabled = !busy, onClick = onCancel) { Text("Отмена") } }
+            Row(Modifier.fillMaxWidth()) { TextButton(enabled = !busy, onClick = onCancel) { Text("Cancel") } }
             when (stage) {
                 0 -> {
-                    Text("1. Введите текущую фразу (7 слов)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("1. Enter current passphrase (7 words)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
                     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (i in 0 until curCtrl.rowCount) {
                             PhraseCheckRow(i, i + 1, curCtrl, rev, curCtrl.activeRow() == i, { if (!busy) { curCtrl.selectRow(i); rev++ } }, { curCtrl.toggleVisibility(i); rev++ })
@@ -374,7 +374,7 @@ private fun PhraseChangeFlow(
                     }
                 }
                 1 -> {
-                    Text("2. Запишите новую фразу: слово ${revealIdx + 1} из 7", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("2. Write down your new passphrase: word ${revealIdx + 1} of 7", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
                     Card(Modifier.fillMaxWidth()) {
                         Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
                             Text(String(newWords[revealIdx]), fontSize = 28.sp, fontWeight = FontWeight.Bold)
@@ -382,18 +382,18 @@ private fun PhraseChangeFlow(
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (revealIdx > 0) {
-                            OutlinedButton(onClick = { revealIdx-- }, modifier = Modifier.weight(1f)) { Text("Назад") }
+                            OutlinedButton(onClick = { revealIdx-- }, modifier = Modifier.weight(1f)) { Text("Back") }
                         }
                         Button(
                             onClick = { if (revealIdx < 6) revealIdx++ else { proxy.wipe(); rev++; stage = 2 } },
                             modifier = Modifier.weight(1f)
-                        ) { Text(if (revealIdx < 6) "Следующее слово" else "К проверке 3 слов") }
+                        ) { Text(if (revealIdx < 6) "Next word" else "Verify 3 words") }
                     }
                 }
                 2 -> {
                     val targetNum = checkIndices[checkPos] + 1
-                    Text("3. Проверка записи (${checkPos + 1} из 3): введите слово №$targetNum", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
-                    SecurePhraseBox(buffer = proxy, revision = rev, masked = false, placeholder = "Слово №$targetNum")
+                    Text("3. Verification (${checkPos + 1} of 3): enter word #$targetNum", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
+                    SecurePhraseBox(buffer = proxy, revision = rev, masked = false, placeholder = "Word #$targetNum")
                 }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -418,7 +418,7 @@ private fun PhraseChangeFlow(
                     rev++; err = null
                 },
                 onSubmit = {
-                    if (!curCtrl.isAllValid()) { err = "Заполните все 7 слов текущей фразы"; return@VaultKeyboard }
+                    if (!curCtrl.isAllValid()) { err = "Enter all 7 words of your current passphrase"; return@VaultKeyboard }
                     curSaved = curCtrl.exportAllWords()
                     curCtrl.wipe(); rev++; stage = 1
                 }
@@ -437,7 +437,7 @@ private fun PhraseChangeFlow(
                     val idx = checkIndices[checkPos]
                     if (!entered.contentEquals(newWords[idx])) {
                         entered.fill('\u0000')
-                        err = "Слово №${idx + 1} не совпадает с новой фразой"
+                        err = "Word #${idx + 1} does not match the new passphrase"
                         return@VaultKeyboard
                     }
                     checkAnswers[idx] = entered
@@ -450,7 +450,7 @@ private fun PhraseChangeFlow(
                             val ok = withContext(Dispatchers.Default) { onCommitNewPhrase(cur, newWords) }
                             busy = false
                             if (!ok) {
-                                err = "Текущая фраза неверна. Повторите заново."
+                                err = "Current passphrase is incorrect. Please try again."
                                 stage = 0; checkPos = 0
                             }
                         }

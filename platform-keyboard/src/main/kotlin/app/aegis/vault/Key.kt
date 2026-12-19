@@ -1,6 +1,6 @@
 package app.aegis.vault
 
-enum class KeyboardLayer { LETTERS_RU, DIGITS, SYMBOLS }
+enum class KeyboardLayer { LETTERS_EN, DIGITS, SYMBOLS }
 
 enum class PhraseInputMode {
     Create,

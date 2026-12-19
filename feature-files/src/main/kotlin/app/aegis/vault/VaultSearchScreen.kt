@@ -48,12 +48,12 @@ fun VaultSearchScreen(
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(WindowInsets.navigationBars)) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { buffer.wipe(); onClose() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад", tint = TrezerColors.NeonLilac)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TrezerColors.NeonLilac)
                 }
-                Text("Поиск по сейфу", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary, modifier = Modifier.weight(1f))
+                Text("Search vault", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary, modifier = Modifier.weight(1f))
                 if (query.isNotEmpty()) {
                     TextButton(onClick = { buffer.wipe(); rev++; onUserActivity() }) {
-                        Text("Очистить", color = TrezerColors.NeonLilac)
+                        Text("Clear", color = TrezerColors.NeonLilac)
                     }
                 }
             }
@@ -65,7 +65,7 @@ fun VaultSearchScreen(
                 Icon(Icons.Default.Search, contentDescription = null, tint = TrezerColors.NeonLilac)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = if (query.isEmpty()) "Введите слово или фразу…" else query,
+                    text = if (query.isEmpty()) "Enter a word or phrase…" else query,
                     color = if (query.isEmpty()) TrezerColors.TextCaption else TrezerColors.TextPrimary,
                     fontSize = 16.sp, maxLines = 1, modifier = Modifier.weight(1f)
                 )
@@ -77,13 +77,13 @@ fun VaultSearchScreen(
                 if (query.isBlank()) {
                     item {
                         Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Индекс работает в памяти —\nрезультаты появятся сразу при вводе", color = TrezerColors.TextCaption, fontSize = 14.sp)
+                            Text("Index runs in memory —\nresults appear as you type", color = TrezerColors.TextCaption, fontSize = 14.sp)
                         }
                     }
                 } else if (hits.isEmpty()) {
                     item {
                         Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Ничего не найдено по запросу «${query.trim()}»", color = TrezerColors.TextCaption, fontSize = 14.sp)
+                            Text("No matches found for '${query.trim()}'", color = TrezerColors.TextCaption, fontSize = 14.sp)
                         }
                     }
                 } else {
@@ -107,7 +107,7 @@ fun VaultSearchScreen(
             }
             VaultKeyboard(
                 buffer = buffer, revision = rev, dictionary = emptyList(), mode = PhraseInputMode.Enter,
-                showSpace = true, submitEnabled = query.isNotBlank(), submitLabel = "Найти",
+                showSpace = true, submitEnabled = query.isNotBlank(), submitLabel = "Search",
                 onNextField = null,
                 onLongBackspaceAction = { buffer.onKey(Key.LongBackspace); rev++; onUserActivity() },
                 onBufferChanged = { rev++; onUserActivity() },

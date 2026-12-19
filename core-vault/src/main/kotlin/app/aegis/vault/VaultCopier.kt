@@ -22,10 +22,7 @@ data class CopyResult(
 }
 
 object VaultCopier {
-    /**
-     * Шаги 23.1–23.4: потоковое копирование контейнера с одновременным подсчётом SHA-256
-     * в один проход, без Android-зависимостей и без загрузки всего файла в RAM.
-     */
+    
     fun copy(
         source: File,
         out: OutputStream,

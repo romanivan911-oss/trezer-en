@@ -4,50 +4,22 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/**
- * Интерфейс для аутентифицированного шифрования с дополнительными данными (AEAD).
- */
+
 interface Aead {
-    /**
-     * Шифрует данные с использованием ключа, nonce и дополнительных данных.
-     *
-     * @param key ключ шифрования
-     * @param nonce nonce для шифрования
-     * @param plain исходные данные
-     * @param aad дополнительные данные
-     * @return зашифрованные данные
-     */
+    
     fun seal(key: ByteArray, nonce: ByteArray, plain: ByteArray, aad: ByteArray): ByteArray
 
-    /**
-     * Проверяет подлинность и расшифровывает данные.
-     *
-     * @param key ключ шифрования
-     * @param nonce nonce для расшифровки
-     * @param cipher зашифрованные данные
-     * @param aad дополнительные данные
-     * @return true, если данные подлинны и успешно расшифрованы, false в противном случае
-     */
+    
     fun verify(key: ByteArray, nonce: ByteArray, cipher: ByteArray, aad: ByteArray): Boolean
 
-    /**
-     * Расшифровывает данные и возвращает результат или null при ошибке.
-     *
-     * @param key ключ шифрования
-     * @param nonce nonce для расшифровки
-     * @param cipher зашифрованные данные
-     * @param aad дополнительные данные
-     * @return расшифрованные данные или null при ошибке
-     */
+    
     fun openOrNull(key: ByteArray, nonce: ByteArray, cipher: ByteArray, aad: ByteArray): ByteArray?
 }
 
-/**
- * Реализация AEAD с использованием AES-GCM.
- */
+
 class AesGcm : Aead {
     private val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-    private val tagLength = 128 // 16 байт для GCM
+    private val tagLength = 128
 
     override fun seal(key: ByteArray, nonce: ByteArray, plain: ByteArray, aad: ByteArray): ByteArray {
         val secretKey = SecretKeySpec(key, "AES")

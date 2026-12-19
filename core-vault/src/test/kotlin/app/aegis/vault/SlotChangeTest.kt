@@ -59,8 +59,8 @@ class SlotChangeTest {
     fun `step 22_7 power loss during atomic slot change always opens with either old or new phrase`() {
         val totalChunks = (16 * 1024 * 1024) / Constants.CHUNK
         val io = SnapshotChunkIO(totalChunks)
-        val oldPass = "абажур багаж вагон газета даль ежик жаба".toCharArray()
-        val newPass = "забава игла кабан лампа маска наука облако".toCharArray()
+        val oldPass = "abacus abdomen abide abiding ability ablaze able".toCharArray()
+        val newPass = "aboard abolish abound about above absent absorb".toCharArray()
 
         VaultInitializer.initialize(io, oldPass, fastKdf, xorAead, FixedRandom(100L), bucketMiB = 16)
         val opened = Vault.open(oldPass, io, fastKdf, xorAead, FixedRandom(101L)) as Vault.OpenResult.Ok
@@ -71,7 +71,6 @@ class SlotChangeTest {
         val res = session.changePrimaryPassphrase(oldPass, newPass, fastKdf)
         assertEquals(VaultSession.SlotOpResult.Ok, res)
 
-        // Проверяем каждый промежуточный снимок диска (шаги 1, 2, 3 атомарной смены слота)
         val changeSnapshots = io.writeSnapshots.subList(beforeChangeSnapIdx, io.writeSnapshots.size)
         assertEquals(3, changeSnapshots.size)
 
@@ -81,7 +80,7 @@ class SlotChangeTest {
             val byNew = Vault.open(newPass, snapIo, fastKdf, xorAead, FixedRandom(300L + stepIdx))
             assertTrue(
                 byOld is Vault.OpenResult.Ok || byNew is Vault.OpenResult.Ok,
-                "На промежуточном шаге ${stepIdx + 1} контейнер обязан открываться старой или новой фразой"
+                "At intermediate step ${stepIdx + 1} container must open with old or new passphrase"
             )
             (byOld as? Vault.OpenResult.Ok)?.session?.close()
             (byNew as? Vault.OpenResult.Ok)?.session?.close()
@@ -93,7 +92,7 @@ class SlotChangeTest {
     fun `step 22_5 setting duress phrase equal to primary phrase by KEK is rejected`() {
         val totalChunks = (16 * 1024 * 1024) / Constants.CHUNK
         val io = SnapshotChunkIO(totalChunks)
-        val primaryPass = "абажур багаж вагон газета даль ежик жаба".toCharArray()
+        val primaryPass = "abacus abdomen abide abiding ability ablaze able".toCharArray()
 
         VaultInitializer.initialize(io, primaryPass, fastKdf, xorAead, FixedRandom(10L), bucketMiB = 16)
         val opened = Vault.open(primaryPass, io, fastKdf, xorAead, FixedRandom(11L)) as Vault.OpenResult.Ok

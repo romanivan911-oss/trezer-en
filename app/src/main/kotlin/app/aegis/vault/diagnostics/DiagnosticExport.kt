@@ -19,7 +19,7 @@ object DiagnosticExport {
     }
 
     fun shareDebugLog(context: Context, onPickerOpen: (Boolean) -> Unit = {}): Result<Unit> = runCatching {
-        check(isDebugBuild(context)) { "Экспорт журнала доступен только в debug-сборке" }
+        check(isDebugBuild(context)) { "Log export is only available in debug builds" }
         cleanupCache(context)
         val ts = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val outFile = File(File(context.cacheDir, "diag_export"), "trezer-diag-$ts.log")
@@ -32,7 +32,7 @@ object DiagnosticExport {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         onPickerOpen(true)
-        val chooser = Intent.createChooser(send, "Отправить диагностический журнал").apply {
+        val chooser = Intent.createChooser(send, "Share diagnostic log").apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(chooser)

@@ -30,8 +30,8 @@ class MultiVaultTest {
             val expectedBytes = 16L * 1024L * 1024L
             assertTrue(files.all { it.length() == expectedBytes })
 
-            val f1 = store.createVault(words("альфа бета гамма дельта эпсилон дзета эта"))
-            val f2 = store.createVault(words("один два три четыре пять шесть семь"))
+            val f1 = store.createVault(words("abacus abdomen abide abiding ability ablaze able"))
+            val f2 = store.createVault(words("aboard abolish abound about above absent absorb"))
             assertNotEquals(f1.absolutePath, f2.absolutePath)
             assertEquals(3, store.listVaultFiles().size)
             assertEquals(1, store.freeSlotIndices().size)
@@ -46,9 +46,9 @@ class MultiVaultTest {
         try {
             val store = MultiVaultStorage(dir, kdf = fastKdf, slotMiB = 16)
             store.initializePool(slotCount = 3)
-            val w1 = words("альфа бета гамма дельта эпсилон дзета эта")
-            val d1 = words("красный оранжевый жёлтый зелёный голубой синий фиолетовый")
-            val w2 = words("один два три четыре пять шесть семь")
+            val w1 = words("abacus abdomen abide abiding ability ablaze able")
+            val d1 = words("abstract absurd abuse academic academy accent accept")
+            val w2 = words("aboard abolish abound about above absent absorb")
 
             val f1 = store.createVault(w1)
             val a1 = store.openOrDuress(w1)

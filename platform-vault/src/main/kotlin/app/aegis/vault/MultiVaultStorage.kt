@@ -296,7 +296,7 @@ class MultiVaultStorage(
         if (!isPoolInitialized()) initializePool(Constants.DEFAULT_POOL_SLOTS)
         val joined = Mnemonic.joinWords(words)
         try {
-            require(isPhraseAvailable(joined)) { "Эта фраза уже используется в другом хранилище" }
+            require(isPhraseAvailable(joined)) { "This passphrase is already in use in another container" }
             val free = freeSlotIndices()
             val chosenIdx = if (free.isNotEmpty()) {
                 val pickRaw = random.bytes(4)
@@ -307,7 +307,7 @@ class MultiVaultStorage(
             }
             val seq = nextCreatedSeq()
             val target = listVaultFiles()[chosenIdx]
-            val baseIo = FileChannelIO.openExisting(target.toPath()) ?: error("Не удалось открыть слот пула")
+            val baseIo = FileChannelIO.openExisting(target.toPath()) ?: error("Failed to open pool slot")
             val poolIo = PoolChunkIO(baseIo, chosenIdx, keyProvider, aead, random)
             try {
                 VaultInitializer.initialize(poolIo, joined, kdf, aead, random, bucketMiB = slotMiB, poolKeyProvider = keyProvider, createdSeq = seq, onProgress = onProgress)
@@ -378,7 +378,7 @@ class MultiVaultStorage(
 
     fun copyUnmaskedToStream(file: File, out: OutputStream): Long = Vault.withStableFile {
         val idx = listVaultFiles().indexOfFirst { it.absolutePath == file.absolutePath }
-        val baseIo = FileChannelIO.openExisting(file.toPath()) ?: error("Файл контейнера недоступен")
+        val baseIo = FileChannelIO.openExisting(file.toPath()) ?: error("Container file unavailable")
         val c0 = baseIo.readChunk(0)
         val plainHdr = if (idx >= 0) HeaderEnvelope.openOrNull(c0.copyOfRange(0, Constants.ENVELOPE_TOTAL_SIZE), idx, keyProvider, aead) ?: c0.copyOfRange(0, Constants.HEADER) else c0.copyOfRange(0, Constants.HEADER)
         val outChunk0 = ByteArray(Constants.CHUNK)

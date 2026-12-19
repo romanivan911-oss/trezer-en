@@ -3,16 +3,16 @@ package app.aegis.vault
 import java.nio.charset.StandardCharsets
 
 enum class EditorTextSize(val code: Int, val label: String, val fontSp: Int) {
-    SMALL(0, "Мелкий", 14),
-    NORMAL(1, "Обычный", 17),
-    LARGE(2, "Крупный", 21);
+    SMALL(0, "Small", 14),
+    NORMAL(1, "Normal", 17),
+    LARGE(2, "Large", 21);
     companion object { fun fromCode(c: Int): EditorTextSize = entries.firstOrNull { it.code == c } ?: NORMAL }
 }
 
 enum class ClipboardClearMode(val code: Int, val label: String, val delayMs: Long) {
-    IMMEDIATE(0, "Сразу", 0L),
-    AFTER_30S(1, "Через 30 с", 30_000L),
-    NEVER(2, "Не очищать", -1L);
+    IMMEDIATE(0, "Immediately", 0L),
+    AFTER_30S(1, "After 30 s", 30_000L),
+    NEVER(2, "Never", -1L);
     companion object { fun fromCode(c: Int): ClipboardClearMode = entries.firstOrNull { it.code == c } ?: IMMEDIATE }
 }
 

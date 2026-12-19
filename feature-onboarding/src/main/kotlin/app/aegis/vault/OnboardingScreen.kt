@@ -66,7 +66,7 @@ fun OnboardingScreen(
                 modifier = Modifier.fillMaxSize().background(TrezerColors.Background).padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Создание хранилища…", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary)
+                Text("Creating vault…", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary)
                 Spacer(Modifier.height(16.dp))
                 TrezerProgressBar(progress = (progressPct.coerceIn(0, 100)) / 100f)
                 Spacer(Modifier.height(8.dp))

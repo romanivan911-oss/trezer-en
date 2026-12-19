@@ -35,7 +35,7 @@ class Bm25Index(
         for ((docIdx, doc) in documents.withIndex()) {
             val nameTokens = tokenize(doc.name)
             val bodyTokens = tokenize(doc.text)
-            // Имя документа имеет повышенный вес (x2) при построении терм-частот
+            // Document title has 2x term-frequency weight
             val allTokens = ArrayList<String>(nameTokens.size * 2 + bodyTokens.size).apply {
                 addAll(nameTokens)
                 addAll(nameTokens)
@@ -101,13 +101,13 @@ class Bm25Index(
             if (ch.isLetterOrDigit()) {
                 buf.append(ch.lowercaseChar())
             } else if (buf.isNotEmpty()) {
-                val stem = RuStemmer.stem(buf.toString())
+                val stem = EnStemmer.stem(buf.toString())
                 if (stem.isNotEmpty()) tokens.add(stem)
                 buf.setLength(0)
             }
         }
         if (buf.isNotEmpty()) {
-            val stem = RuStemmer.stem(buf.toString())
+            val stem = EnStemmer.stem(buf.toString())
             if (stem.isNotEmpty()) tokens.add(stem)
         }
         return tokens
@@ -116,7 +116,7 @@ class Bm25Index(
     private fun buildSnippet(text: String, rawQuery: String): String {
         if (text.isEmpty()) return ""
         val firstWord = rawQuery.trim().split(Regex("\\s+")).firstOrNull()?.lowercase().orEmpty()
-        val stem = if (firstWord.length >= 3) RuStemmer.stem(firstWord) else firstWord
+        val stem = if (firstWord.length >= 3) EnStemmer.stem(firstWord) else firstWord
         val idx = if (stem.isNotEmpty()) text.lowercase().indexOf(stem) else -1
         if (idx < 0) return text.take(80).replace('\n', ' ')
         val start = (idx - 20).coerceAtLeast(0)

@@ -40,7 +40,7 @@ class FilesFeatureTest {
         assertTrue(coordinator.importDocument("photo.jpg", "abc".toByteArray(), 100L) is FileOpResult.ValidationError)
         assertTrue(coordinator.importDocument("bad.txt", byteArrayOf(0xFF.toByte(), 0xFE.toByte()), 100L) is FileOpResult.ValidationError)
 
-        val body = "# Заголовок\nТекст документа".toByteArray(Charsets.UTF_8)
+        val body = "# Heading\nDocument text".toByteArray(Charsets.UTF_8)
         assertTrue(coordinator.importDocument("note.md", body, 200L) is FileOpResult.Success)
         assertEquals(1, coordinator.state().files.size)
         assertEquals(Format.MD, coordinator.state().files.first().format)

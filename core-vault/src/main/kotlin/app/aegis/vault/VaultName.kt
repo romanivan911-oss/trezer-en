@@ -20,7 +20,7 @@ object VaultName {
                 if (!prevSpace) { out.add(' '); prevSpace = true }
             } else if (ch != '-') {
                 val c = ch.lowercaseChar()
-                out.add(if (c == 'ё') 'е' else c)
+                out.add(c)
                 prevSpace = false
             }
         }

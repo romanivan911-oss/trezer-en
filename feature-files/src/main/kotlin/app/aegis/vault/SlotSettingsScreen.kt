@@ -15,13 +15,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val DURESS_WARNING_TEXT =
-    "ДУРЕСС-ФРАЗА (ФРАЗА ПРИНУЖДЕНИЯ)\n" +
-    "• Если вас заставляют открыть сейф под давлением — вводите её вместо основной.\n" +
-    "• На экране входа она немедленно и безвозвратно стирает ключи и все данные контейнера.\n" +
-    "• Для вас это значит: записи пропадут, восстановить их нельзя ни по одной фразе — контейнер придётся создать заново.\n" +
-    "• Снаружи всё выглядит как обычный вход: приложение не сообщает, что защита сработала, не оставляет следов и уведомлений — никто вокруг не узнает, что вы ввели дуресс-фразу.\n" +
-    "• На месте записей будет пустой контейнер — как будто их и не было.\n" +
-    "• Не вводите её при обычном входе — только основную фразу!"
+    "DURESS PASSPHRASE (PANIC WIPE)\n" +
+    "• If you are forced to unlock your vault under coercion, enter this phrase instead of your primary one.\n" +
+    "• On the unlock screen, it immediately and irreversibly wipes all keys and container data.\n" +
+    "• All notes are permanently destroyed and cannot be recovered with any passphrase—you will have to create a new vault.\n" +
+    "• Outwardly it looks like a normal login: the app shows no alert, leaves no traces or notifications, and nobody nearby can tell a duress wipe occurred.\n" +
+    "• Do not enter this phrase during normal sign-in—always use your primary passphrase!"
 
 @Composable
 fun SlotSettingsScreen(
@@ -72,9 +71,9 @@ fun SlotSettingsScreen(
                     val res = withContext(Dispatchers.Default) { if (!isPhraseUnique(dCopy)) VaultSession.SlotOpResult.SameAsPrimary else onSetDuressPhrase(pCopy, dCopy) }
                     Mnemonic.wipe(pCopy); Mnemonic.wipe(dCopy); busy = false
                     if (res == VaultSession.SlotOpResult.Ok) {
-                        duressConfigured = true; msg = "Дуресс-слот установлен"; activeFlow = 0
+                        duressConfigured = true; msg = "Duress slot configured"; activeFlow = 0
                     } else {
-                        err = if (res == VaultSession.SlotOpResult.SameAsPrimary) "Эта фраза уже занята в одном из контейнеров!" else "Не удалось установить дуресс-слот (проверьте основную фразу)"
+                        err = if (res == VaultSession.SlotOpResult.SameAsPrimary) "This passphrase is already in use in one of your containers!" else "Failed to set duress slot (check your primary passphrase)"
                         duressStep = 1; activeFlow = 2
                     }
                 }
@@ -88,24 +87,24 @@ fun SlotSettingsScreen(
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 52.dp, bottom = 12.dp), Arrangement.SpaceBetween) {
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(enabled = !busy, onClick = { clearTemp(); activeFlow = 0 }) { Text("← Назад", color = TrezerColors.NeonLilac, fontWeight = FontWeight.Bold) }
+                        TextButton(enabled = !busy, onClick = { clearTemp(); activeFlow = 0 }) { Text("← Back", color = TrezerColors.NeonLilac, fontWeight = FontWeight.Bold) }
                         Spacer(Modifier.width(8.dp))
-                        Text("Дуресс-слот (слот 2)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("Duress slot (slot 2)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                     if (duressStep == 0) {
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                             Text(DURESS_WARNING_TEXT, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold)
                         }
                         val typed = remember(rev) { val r = proxy.copyToCharArray(); try { String(r) } finally { r.fill('\u0000') } }
-                        Text("Шаг 1 из 4. Для продолжения введите слово УНИЧТОЖИТЬ:", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        VaultTextField(text = typed, placeholder = "УНИЧТОЖИТЬ")
+                        Text("Step 1 of 4. Type DESTROY to continue:", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        VaultTextField(text = typed, placeholder = "DESTROY")
                         Button(
-                            enabled = typed.trim().equals("УНИЧТОЖИТЬ", ignoreCase = true),
+                            enabled = typed.trim().equals("DESTROY", ignoreCase = true),
                             onClick = { proxy.wipe(); rev++; primaryCtrl.wipe(); duressStep = 1 },
                             modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
-                        ) { Text("Подтвердить текстом") }
+                        ) { Text("Confirm") }
                     } else {
-                        Text("Шаг 2 из 4. Введите текущую основную фразу (7 слов):", fontWeight = FontWeight.SemiBold, color = Color.White)
+                        Text("Step 2 of 4. Enter your current primary passphrase (7 words):", fontWeight = FontWeight.SemiBold, color = Color.White)
                         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (i in 0 until primaryCtrl.rowCount) {
                                 PhraseCheckRow(i, i + 1, primaryCtrl, rev, primaryCtrl.activeRow() == i, { if (!busy) { primaryCtrl.selectRow(i); rev++ } }, { primaryCtrl.toggleVisibility(i); rev++ })
@@ -117,17 +116,17 @@ fun SlotSettingsScreen(
                 }
                 if (duressStep == 0) {
                     val typed = remember(rev) { val r = proxy.copyToCharArray(); try { String(r) } finally { r.fill('\u0000') } }
-                    val okWord = typed.trim().equals("УНИЧТОЖИТЬ", ignoreCase = true)
+                    val okWord = typed.trim().equals("DESTROY", ignoreCase = true)
                     VaultKeyboard(
                         buffer = proxy, revision = rev, dictionary = emptyList(), mode = PhraseInputMode.Enter,
-                        showSpace = false, submitEnabled = okWord, submitLabel = "Дальше",
+                        showSpace = false, submitEnabled = okWord, submitLabel = "Next",
                         onBufferChanged = { rev++; err = null },
                         onSubmit = { if (okWord) { proxy.wipe(); rev++; primaryCtrl.wipe(); duressStep = 1 } }
                     )
                 } else {
                     VaultKeyboard(
                         buffer = proxy, revision = rev, dictionary = Mnemonic.WORDS_LIST, mode = PhraseInputMode.Enter,
-                        showSpace = false, submitEnabled = primaryCtrl.isAllValid() && !busy, submitLabel = "Дальше",
+                        showSpace = false, submitEnabled = primaryCtrl.isAllValid() && !busy, submitLabel = "Next",
                         onNextField = { if (!busy) { primaryCtrl.moveNext(); rev++ } },
                         onBackspaceAction = { if (!busy) { primaryCtrl.onBackspace(); rev++; err = null } },
                         longPressDeletesWord = true,
@@ -138,7 +137,7 @@ fun SlotSettingsScreen(
                             rev++; err = null
                         },
                         onSubmit = {
-                            if (!primaryCtrl.isAllValid()) { err = "Введите все 7 слов основной фразы"; return@VaultKeyboard }
+                            if (!primaryCtrl.isAllValid()) { err = "Enter all 7 words of your primary passphrase"; return@VaultKeyboard }
                             savedPrimaryWords = primaryCtrl.exportAllWords()
                             primaryCtrl.wipe(); proxy.wipe(); rev++
                             generatedWords = (1..32).asSequence().map { Mnemonic.generate(Csprng()) }.firstOrNull { isPhraseUnique(it) } ?: Mnemonic.generate(Csprng())
@@ -150,22 +149,22 @@ fun SlotSettingsScreen(
         } else {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 52.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onBack) { Text("← Назад", color = TrezerColors.NeonLilac, fontWeight = FontWeight.Bold) }
+                    TextButton(onClick = onBack) { Text("← Back", color = TrezerColors.NeonLilac, fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.width(8.dp))
-                    Text("Дуресс-слот", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Duress slot", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
                 }
                 if (msg != null) Text(msg!!, color = TrezerColors.ValidGreen, fontWeight = FontWeight.SemiBold)
-                Text("Эта фраза стирает только текущий контейнер без возможности восстановления.", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                Text("This passphrase permanently erases only the current container with no recovery.", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                 Button(
                     onClick = { msg = null; err = null; clearTemp(); rev++; duressStep = 0; activeFlow = 2 },
                     modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
-                ) { Text(if (duressConfigured) "Сменить дуресс-слот" else "Установить дуресс-слот") }
+                ) { Text(if (duressConfigured) "Change duress slot" else "Set duress slot") }
                 if (duressConfigured) {
                     Button(
-                        onClick = { scope.launch { onRemoveDuressSlot(); duressConfigured = false; msg = "Дуресс-слот удалён" } },
+                        onClick = { scope.launch { onRemoveDuressSlot(); duressConfigured = false; msg = "Duress slot removed" } },
                         colors = ButtonDefaults.buttonColors(containerColor = TrezerColors.ErrorRed, contentColor = Color.White),
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Удалить дуресс-слот", color = Color.White, fontWeight = FontWeight.Bold) }
+                    ) { Text("Remove duress slot", color = Color.White, fontWeight = FontWeight.Bold) }
                 }
             }
         }

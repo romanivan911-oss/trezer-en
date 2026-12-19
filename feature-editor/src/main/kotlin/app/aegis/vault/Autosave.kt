@@ -1,15 +1,11 @@
 package app.aegis.vault
 
 /**
- * Автосохранение отключено по архитектурным соображениям.
+ * Autosave is intentionally disabled by architectural design.
  *
- * COW-коммит на каждые 5 секунд изнашивает флеш и греет телефон.
- * См. PROJECT_MAP.md и 03_ШПАРГАЛКА.md:
- * - MAGIC = AEGS
- * - Никакого String для паролей
- * - Никакого INTERNET
- * - Никакого flush
+ * Periodic COW commits every few seconds wear out flash storage and heat the device.
+ * Explicit user save only.
  */
 internal object Autosave {
-    // Автосохранение отключено
+    // Autosave disabled
 }

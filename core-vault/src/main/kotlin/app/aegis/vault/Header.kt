@@ -48,7 +48,6 @@ data class Header(
             // VERSION
             result.putInt(4, header.version)
             
-            // geomHash - будет вычислен позже
             
             // salt
             System.arraycopy(header.salt, 0, result, 56, SALT_LENGTH)
@@ -86,9 +85,7 @@ data class Header(
             return MessageDigest.getInstance("SHA-256").digest(combined)
         }
         
-        // Тесты для проверки поведения geomHash
         fun testGeomHashBehavior() {
-            // Создаем базовый заголовок
             val baseHeader = Header(
                 magic = Constants.MAGIC.toByteArray(Charsets.UTF_8),
                 version = Constants.VERSION,
@@ -98,9 +95,8 @@ data class Header(
                 encryptedKey = ByteArray(32) { 2 }
             )
             
-            // Тест 1: изменение bucketMiB не меняет geomHash
             val headerWithDifferentBucket = baseHeader.copy(
-                argon2Params = Argon2Params(2048, 2, 1) // Изменяем bucketMiB
+                argon2Params = Argon2Params(2048, 2, 1)
             )
             
             val bytes1 = toBytes(baseHeader)
@@ -109,12 +105,10 @@ data class Header(
             val geomHash1 = calculateGeomHash(bytes1)
             val geomHash2 = calculateGeomHash(bytes2)
             
-            // Проверяем, что geomHash не изменился при изменении bucketMiB
-            assert(geomHash1.contentEquals(geomHash2)) { "Изменение bucketMiB должно оставаться без изменений в geomHash" }
+            assert(geomHash1.contentEquals(geomHash2)) { "Changing bucketMiB must not alter geomHash" }
             
-            // Тест 2: изменение saltGlobal меняет geomHash
             val headerWithDifferentSalt = baseHeader.copy(
-                salt = ByteArray(16) { 3 } // Изменяем salt
+                salt = ByteArray(16) { 3 }
             )
             
             val bytes3 = toBytes(baseHeader)
@@ -123,12 +117,10 @@ data class Header(
             val geomHash3 = calculateGeomHash(bytes3)
             val geomHash4 = calculateGeomHash(bytes4)
             
-            // Проверяем, что geomHash изменился при изменении salt
-            assert(!geomHash3.contentEquals(geomHash4)) { "Изменение salt должно менять geomHash" }
+            assert(!geomHash3.contentEquals(geomHash4)) { "Changing salt must change geomHash" }
             
-            // Тест 3: изменение слота не меняет geomHash
             val headerWithDifferentSlot = baseHeader.copy(
-                encryptedKey = ByteArray(32) { 4 } // Изменяем encryptedKey (слот)
+                encryptedKey = ByteArray(32) { 4 }
             )
             
             val bytes5 = toBytes(baseHeader)
@@ -137,12 +129,10 @@ data class Header(
             val geomHash5 = calculateGeomHash(bytes5)
             val geomHash6 = calculateGeomHash(bytes6)
             
-            // Проверяем, что geomHash не изменился при изменении слота
-            assert(geomHash5.contentEquals(geomHash6)) { "Изменение слота должно оставаться без изменений в geomHash" }
+            assert(geomHash5.contentEquals(geomHash6)) { "Changing slot must not alter geomHash" }
             
-            // Тест 4: изменение baseNonce меняет geomHash
             val headerWithDifferentNonce = baseHeader.copy(
-                argon2Params = Argon2Params(1024, 3, 1) // Изменяем baseNonce (t параметр)
+                argon2Params = Argon2Params(1024, 3, 1)
             )
             
             val bytes7 = toBytes(baseHeader)
@@ -151,8 +141,7 @@ data class Header(
             val geomHash7 = calculateGeomHash(bytes7)
             val geomHash8 = calculateGeomHash(bytes8)
             
-            // Проверяем, что geomHash изменился при изменении baseNonce
-            assert(!geomHash7.contentEquals(geomHash8)) { "Изменение baseNonce должно менять geomHash" }
+            assert(!geomHash7.contentEquals(geomHash8)) { "Changing baseNonce must change geomHash" }
         }
     }
     
@@ -161,7 +150,6 @@ data class Header(
     }
 }
 
-// Расширение для ByteArray чтобы получить Int из байтов
 private fun ByteArray.getInt(index: Int): Int {
     return (this[index].toInt() and 0xff) or
            ((this[index + 1].toInt() and 0xff) shl 8) or
@@ -169,7 +157,6 @@ private fun ByteArray.getInt(index: Int): Int {
            ((this[index + 3].toInt() and 0xff) shl 24)
 }
 
-// Расширение для ByteArray чтобы записать Int в байты
 private fun ByteArray.putInt(index: Int, value: Int) {
     this[index] = (value and 0xff).toByte()
     this[index + 1] = (value shr 8 and 0xff).toByte()

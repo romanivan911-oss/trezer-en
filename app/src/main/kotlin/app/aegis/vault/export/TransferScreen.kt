@@ -32,13 +32,13 @@ fun TransferScreen(
     var names by remember(source) { mutableStateOf(source.listNames()) }
     Column(Modifier.fillMaxSize().background(TrezerColors.Background).statusBarsPadding().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 64.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onClose, enabled = !state.busy) { Text("← Назад") }
+            TextButton(onClick = onClose, enabled = !state.busy) { Text("← Back") }
             Spacer(Modifier.width(8.dp))
-            Text("Выгрузка файлов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("Transfer files", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
         }
         TabRow(selectedTabIndex = state.tab, containerColor = TrezerColors.Background) {
-            Tab(selected = state.tab == 0, onClick = { state.switchTab(0) }, text = { Text("Выгрузить") })
-            Tab(selected = state.tab == 1, onClick = { state.switchTab(1) }, text = { Text("Загрузить") })
+            Tab(selected = state.tab == 0, onClick = { state.switchTab(0) }, text = { Text("Export") })
+            Tab(selected = state.tab == 1, onClick = { state.switchTab(1) }, text = { Text("Import") })
         }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.weight(1f)) {
@@ -75,17 +75,17 @@ private fun ExportTab(
 
     fun start() {
         onUserActivity(); state.error = null; state.status = null
-        if (selected.isEmpty()) { state.error = "Отметьте хотя бы один файл"; return }
-        if (!ctrl.isAllValid()) { state.error = "Введите все 7 слов контрольной фразы"; return }
+        if (selected.isEmpty()) { state.error = "Select at least one file"; return }
+        if (!ctrl.isAllValid()) { state.error = "Enter all 7 words of your passphrase"; return }
         val words = ctrl.exportAllWords()
         val joined = Mnemonic.joinWords(words); Mnemonic.wipe(words)
-        if (!validatePhrase(joined)) { joined.fill('\u0000'); state.error = "Контрольная фраза не подходит к этому контейнеру"; return }
+        if (!validatePhrase(joined)) { joined.fill('\u0000'); state.error = "Passphrase does not match this container"; return }
         pendingPhrase?.fill('\u0000'); pendingPhrase = joined
         onExternalPickerOpen(true); launcher.launch("trezer-export-${ts()}${VaultExport.EXT_ENCRYPTED}")
     }
 
     Column(Modifier.fillMaxSize()) {
-        Text("Отмечено: ${selected.size} из ${names.size} · шифрование контрольной фразой", fontSize = 12.sp, color = TrezerColors.TextCaption)
+        Text("Selected: ${selected.size} of ${names.size} · encrypted with passphrase", fontSize = 12.sp, color = TrezerColors.TextCaption)
         LazyColumn(Modifier.weight(1f)) {
             items(names) { name ->
                 val checked = name in selected
@@ -103,7 +103,7 @@ private fun ExportTab(
         Spacer(Modifier.height(4.dp))
         VaultKeyboard(
             buffer = proxy, revision = rev, dictionary = Mnemonic.WORDS_LIST, mode = PhraseInputMode.Enter,
-            showSpace = false, submitEnabled = ctrl.isAllValid() && !state.busy, submitLabel = "Выгрузить",
+            showSpace = false, submitEnabled = ctrl.isAllValid() && !state.busy, submitLabel = "Export",
             onNextField = { ctrl.moveNext(); rev++ },
             onBackspaceAction = { ctrl.onBackspace(); rev++ }, longPressDeletesWord = true,
             onLongBackspaceAction = { ctrl.onLongBackspace(); rev++ },

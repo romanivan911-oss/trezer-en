@@ -88,13 +88,13 @@ fun TrezerTopBar(title: String, showBack: Boolean, onBack: () -> Unit, onLock: (
     Row(modifier = modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showBack) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад", tint = TrezerColors.NeonLilac)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TrezerColors.NeonLilac)
             }
         }
         Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TrezerColors.TextPrimary, modifier = Modifier.weight(1f).padding(start = if (showBack) 4.dp else 0.dp))
         if (onLock != null) {
             IconButton(onClick = onLock, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Filled.Lock, contentDescription = "Заблокировать", tint = TrezerColors.NeonLilac)
+                Icon(Icons.Filled.Lock, contentDescription = "Lock", tint = TrezerColors.NeonLilac)
             }
         }
     }

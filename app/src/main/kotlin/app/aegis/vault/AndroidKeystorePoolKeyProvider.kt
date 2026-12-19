@@ -15,8 +15,8 @@ class AndroidKeystorePoolKeyProvider(private val alias: String = "trezer_pool_hm
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(alias, null) as? SecretKey)?.let { return it }
         val kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore")
-        // setUserAuthenticationRequired(false): фоновая зачистка и ротация заголовков при дурессе
-        // должны завершаться даже после мгновенной блокировки экрана.
+        // setUserAuthenticationRequired(false): background wipe and header rotation on duress
+        // must complete even immediately after the screen locks.
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
             .setDigests(KeyProperties.DIGEST_SHA256)
             .setKeySize(256)

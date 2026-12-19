@@ -97,7 +97,6 @@ class CrashTest {
         System.arraycopy(hb, 0, c0, 0, Constants.HEADER)
         io.writeChunk(0, c0)
 
-        // Фиксируем v1.txt (seq = 2 в слоте B)
         val s1 = (Vault.open(pass, io, fastKdf, xorAead, FixedRandom(20L)) as Vault.OpenResult.Ok).session
         assertTrue(s1.commit(listOf(CommitFile("v1.txt", 1, "version-one".toByteArray(), 100L))) is CommitResult.Ok)
         return io
@@ -105,11 +104,10 @@ class CrashTest {
 
     @Test
     fun commitSurvivesPowerLossAtEveryWriteAndFsyncStep() {
-        val pass = "тест обрыва".toCharArray()
+        val pass = "crash test phrase".toCharArray()
         val baseIo = createBaseVault(pass)
         val (baseChunks, baseSize) = baseIo.snapshot()
 
-        // Эталонный прогон без сбоя, чтобы узнать точное число операций writeChunk + fsync в commit
         val probeIo = FailingIO(baseChunks.mapValuesTo(mutableMapOf()) { it.value.copyOf() }, baseSize, failAtOp = 0)
         val probeSession = (Vault.open(pass, probeIo, fastKdf, xorAead, FixedRandom(30L)) as Vault.OpenResult.Ok).session
         val totalOps = probeIo.opCount.let { before ->
@@ -118,7 +116,6 @@ class CrashTest {
         }
         assertTrue(totalOps >= 6)
 
-        // Обрываем питание на каждом шаге 1..totalOps
         for (failStep in 1..totalOps) {
             val crashIo = FailingIO(baseChunks.mapValuesTo(mutableMapOf()) { it.value.copyOf() }, baseSize, failAtOp = Int.MAX_VALUE)
             val session = (Vault.open(pass, crashIo, fastKdf, xorAead, FixedRandom(30L)) as Vault.OpenResult.Ok).session
@@ -135,7 +132,6 @@ class CrashTest {
             }
             assertTrue(crashed, "Expected PowerLossException at step $failStep")
 
-            // После обрыва переоткрываем без сбоев: должна быть строго старая (seq=2) или строго новая (seq=3) версия
             val recoveryIo = FailingIO(limitedIo.snapshot().first, baseSize, failAtOp = 0)
             val reopened = Vault.open(pass, recoveryIo, fastKdf, xorAead, FixedRandom(40L))
             assertTrue(reopened is Vault.OpenResult.Ok, "Vault became unreadable at step $failStep: $reopened")
@@ -153,10 +149,9 @@ class CrashTest {
 
     @Test
     fun partialSuperblockWriteFallsBackToPreviousCopy() {
-        val pass = "тест обрыва".toCharArray()
-        val baseIo = createBaseVault(pass) // seq=2 в SB_B, индекс v1.txt жив
+        val pass = "crash test phrase".toCharArray()
+        val baseIo = createBaseVault(pass)
         val (chunks, size) = baseIo.snapshot()
-        // Портим SB_A так, будто запись seq=3 оборвалась посреди перезаписи SB_A (CRC SB_A не сходится)
         val c0 = chunks[0]!!
         val brokenSbA = Superblock(3L, 10, 2, ByteArray(32) { 0x09 }, ByteArray(24) { 0x08 }).toBytes().also {
             it[508] = (it[508].toInt() xor 0xFF).toByte()

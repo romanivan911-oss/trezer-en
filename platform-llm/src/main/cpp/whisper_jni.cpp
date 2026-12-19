@@ -261,11 +261,11 @@ Java_app_aegis_vault_whisper_TrezerWhisper_nativeTranscribe(
         JNIEnv* env, jclass, jbyteArray jpcm, jint sampleRate) {
     std::lock_guard<std::mutex> lock(g_mutex);
     if (g_ctx == nullptr) {
-        LOGE("nativeTranscribe: контекст не загружен");
+        LOGE("nativeTranscribe: context not loaded");
         return env->NewStringUTF("");
     }
     if (sampleRate != kSampleRate) {
-        LOGE("nativeTranscribe: ожидается %d Гц, пришло %d", kSampleRate, sampleRate);
+        LOGE("nativeTranscribe: expected %d Hz, got %d", kSampleRate, sampleRate);
         return env->NewStringUTF("");
     }
 
@@ -327,10 +327,10 @@ Java_app_aegis_vault_whisper_TrezerWhisper_nativeTranscribe(
     };
     auto runOnce = [&](int ctx, std::string& outText, int& nSeg, int& nTok, long long& ms, float& enc, float& dec, float& smp) -> int {
         whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
-        p.n_threads = threads; p.language = "ru"; p.translate = false;
+        p.n_threads = threads; p.language = "en"; p.translate = false;
         p.no_context = true; p.no_timestamps = true; p.single_segment = false;
         p.suppress_blank = true; p.suppress_nst = true;
-        p.initial_prompt = "Диктовка на русском языке. Текст со знаками препинания: точками, запятыми и заглавными буквами.";
+        p.initial_prompt = "English dictation. Text with punctuation: periods, commas, and capital letters.";
         p.temperature = 0.0f; p.temperature_inc = g_temp_inc; p.entropy_thold = 2.2f; p.logprob_thold = -0.85f;
         p.greedy.best_of = g_best_of; p.max_tokens = std::min(g_max_tokens_cap, std::max(16, (int) std::ceil(sec * 8.0f) + 16)); p.no_speech_thold = 0.68f; p.audio_ctx = ctx;
         whisper_reset_timings(g_ctx);
@@ -357,11 +357,11 @@ Java_app_aegis_vault_whisper_TrezerWhisper_nativeTranscribe(
     int cp = countCp(text);
     auto isPhantomHallucination = [](const std::string& t) {
         if (t.empty()) return false;
-        return t.find("Продолжение следует") != std::string::npos ||
-               t.find("Редактор субтитров") != std::string::npos ||
-               t.find("Субтитры сделал") != std::string::npos ||
-               t.find("Спасибо за просмотр") != std::string::npos ||
-               t.find("Подписывайтесь на канал") != std::string::npos;
+        return t.find("Thanks for watching") != std::string::npos ||
+               t.find("Thank you for watching") != std::string::npos ||
+               t.find("Please subscribe") != std::string::npos ||
+               t.find("Subtitles by") != std::string::npos ||
+               t.find("To be continued") != std::string::npos;
     };
     bool loop = (rc == 0) && ((cp > sec * 32.0f + 48.0f) || hasRepeat(text) || isPhantomHallucination(text));
     LOGI("transcribe: ctx=%d full=%lldms loop=%d rc=%d", audioCtx, ms, loop ? 1 : 0, rc);

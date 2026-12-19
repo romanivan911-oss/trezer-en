@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TREZER EN</string>
-    <string name="welcome_subtitle">Автономное зашифрованное хранилище</string>
-    <string name="welcome_p1">Всё, что вы напишете, лежит в одном зашифрованном файле на этом телефоне. Ни аккаунта, ни сервера, ни синхронизации: у приложения нет разрешения на интернет, и оно его не запрашивает. Единственное разрешение—микрофон, для диктовки голосом.</string>
-    <string name="welcome_p2">Ключ не хранится нигде. Он выводится из фразы из семи слов, которую вы получите на следующем шаге. Фраза существует только на бумаге, которую вы запишете или напечатаете: в приложении её нет, и мы не сможем её восстановить.</string>
-    <string name="welcome_p3_bold">Если фраза потеряна, контейнер не открыть ничем.</string>
-    <string name="welcome_p3_rest">Восстановления нет—это не упущение, а условие, при котором шифрование вообще имеет смысл. Семь слов—это 84 бита: перебрать их нереально, а угадать невозможно.</string>
-    <string name="welcome_p4">Данные шифруются XChaCha20-Poly1305, ключ выводится из фразы через Argon2id. Прочность всей схемы равна прочности вашей фразы и вашей привычке запирать телефон.</string>
-    <string name="welcome_p5">Чего приложение не делает: не отправляет ничего в сеть, не показывает превью заметок в «недавних», не допускает скриншотов, не хранит копий в облаке и не просит аккаунт.</string>
-    <string name="welcome_p6">Что дальше: вы получите фразу, проверите семь слов из неё и создадите хранилище. Около минуты.</string>
-    <string name="welcome_cta">Создать хранилище</string>
-    <string name="welcome_caption">Фраза будет показана один раз. Запишите её или распечатайте карту</string>
+    <string name="welcome_subtitle">Offline encrypted vault</string>
+    <string name="welcome_p1">Everything you write stays in an encrypted pool on this phone. No account, no server, no sync: the app has no Internet permission and never asks for it. The only permission is the microphone, used for offline voice dictation.</string>
+    <string name="welcome_p2">Your key is never stored anywhere. It is derived from a seven-word passphrase generated on the next step. The passphrase exists only on the paper you write down or print: the app does not keep it and cannot recover it.</string>
+    <string name="welcome_p3_bold">If the passphrase is lost, the container cannot be opened by anyone.</string>
+    <string name="welcome_p3_rest">There is no recovery—that is not an oversight, it is the condition under which encryption actually means something. Seven words provide 84 bits of entropy: brute-forcing is infeasible and guessing is impossible.</string>
+    <string name="welcome_p4">Data is encrypted with XChaCha20-Poly1305 and the key is derived via Argon2id. The strength of the whole scheme equals the strength of your passphrase and your habit of locking your phone.</string>
+    <string name="welcome_p5">What the app never does: never sends anything over the network, never shows note previews in Recents, blocks screenshots, keeps no cloud backups, and never asks for an account.</string>
+    <string name="welcome_p6">What comes next: you will receive a passphrase, verify its seven words, and create your vault. It takes about a minute.</string>
+    <string name="welcome_cta">Create vault</string>
+    <string name="welcome_caption">The passphrase will be shown once. Write it down or print the card</string>
 </resources>

@@ -86,7 +86,7 @@ class TamperTest {
 
     @Test
     fun tamperHeaderAndSuperblocksReturnCorrupt() {
-        val pass = "тестовая фраза".toCharArray()
+        val pass = "test passphrase".toCharArray()
         val io1 = initContainer(pass)
         val c0 = io1.readChunk(0).also { it[10] = (it[10].toInt() xor 0x01).toByte() }
         io1.writeChunk(0, c0)
@@ -102,22 +102,19 @@ class TamperTest {
 
     @Test
     fun commitRoundTripOutOfSpaceAndChunkTamper() {
-        val pass = "тестовая фраза".toCharArray()
-        val io = initContainer(pass, totalChunks = 6) // 0=hdr, 1..2=idx, 3..5=3 свободных чанка
+        val pass = "test passphrase".toCharArray()
+        val io = initContainer(pass, totalChunks = 6)
         val ok = Vault.open(pass, io, fastKdf, xorAead, FixedRandom(3L)) as Vault.OpenResult.Ok
 
-        // OutOfSpace до первой записи: нужно 2 (данные) + 2 (новый индекс) = 4 чанка, а свободно только 3
         val bigData = ByteArray(Constants.CHUNK + 100) { 0x2A }
         assertTrue(ok.session.commit(listOf(CommitFile("big.txt", 1, bigData, 1000L))) is CommitResult.OutOfSpace)
         assertEquals(1L, ok.session.seq)
 
-        // Валидный коммит на 1 чанк данных + 2 чанка индекса = 3 чанка
-        val msg = "Привет, Aegis Vault!".toByteArray(Charsets.UTF_8)
+        val msg = "Hello, TREZER EN!".toByteArray(Charsets.UTF_8)
         val res = ok.session.commit(listOf(CommitFile("note.md", 2, msg, 2000L)))
         assertEquals(2L, (res as CommitResult.Ok).seq)
         assertArrayEquals(msg, ok.session.readFile("note.md"))
 
-        // Переоткрытие читает новую версию, а порча чанка индекса даёт Corrupt
         val reopened = Vault.open(pass, io, fastKdf, xorAead, FixedRandom(4L)) as Vault.OpenResult.Ok
         assertEquals(2L, reopened.seq)
         assertArrayEquals(msg, reopened.session.readFile("note.md"))

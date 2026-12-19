@@ -109,11 +109,11 @@ class EditorCoordinator(
                 true
             }
             CommitResult.OutOfSpace -> {
-                state = EditorState.SaveFailed("Недостаточно места в контейнере", editing)
+                state = EditorState.SaveFailed("Not enough space in container", editing)
                 false
             }
             CommitResult.Corrupt -> {
-                state = EditorState.SaveFailed("Ошибка целостности контейнера", editing)
+                state = EditorState.SaveFailed("Container integrity error", editing)
                 false
             }
         }

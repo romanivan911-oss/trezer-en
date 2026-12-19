@@ -116,7 +116,7 @@ class PhraseSlotController(
                 if (valid) {
                     advanceOrComplete()
                 } else {
-                    errorText = "Неизвестное слово в слоте ${activeSlot + 1}"
+                    errorText = "Unknown word in slot ${activeSlot + 1}"
                 }
             }
             is Key.Backspace -> {
@@ -191,7 +191,7 @@ class PhraseSlotController(
             if (cur.isEmpty()) return
             val hasMatch = Suggestions.filterWords(dictionary, cur, limit = 1).isNotEmpty()
             if (!hasMatch && !isWordInDictionary(cur)) {
-                errorText = "Слова нет в словаре"
+                errorText = "Word is not in the wordlist"
             }
         } finally {
             cur.fill('\u0000')

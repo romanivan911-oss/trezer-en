@@ -48,26 +48,22 @@ class LockControllerTest {
         controller.onSessionOpened(createDummySession(dek), null)
         assertEquals(LockState.Unlocked, controller.currentState())
 
-        // 29 999 мс -> PIN-замка ещё нет, ключ жив
         clock.advanceBy(29_999L)
         controller.onTick()
         assertEquals(LockState.Unlocked, controller.currentState())
         assertTrue(dek.any { it != 0.toByte() })
 
-        // Ровно 30 000 мс -> включается PIN-замок, но DEK всё ещё в памяти
         clock.advanceBy(1L)
         controller.onTick()
         assertEquals(LockState.ScreenLocked, controller.currentState())
         assertNotNull(controller.activeSession())
         assertTrue(dek.any { it != 0.toByte() })
 
-        // 179 999 мс от включения PIN-замка -> ключ всё ещё жив
         clock.advanceBy(179_999L)
         controller.onTick()
         assertEquals(LockState.ScreenLocked, controller.currentState())
         assertTrue(dek.any { it != 0.toByte() })
 
-        // Ровно 180 000 мс от включения PIN-замка -> криптоблокировка, DEK обнулён, но :llm ещё жив (таймер 5 мин)
         clock.advanceBy(1L)
         controller.onTick()
         assertEquals(LockState.CryptoLocked, controller.currentState())
@@ -76,7 +72,6 @@ class LockControllerTest {
         assertTrue(dek.all { it == 0.toByte() })
         assertTrue(killedPids.isEmpty())
 
-        // Через 5 минут (300 000 мс) от последней активности :llm выгружается отдельным таймером
         clock.advanceBy(1_590_000L)
         controller.onLlmTick()
         assertEquals(listOf(2000), killedPids)
@@ -92,7 +87,6 @@ class LockControllerTest {
             clock = { clock.nowMs }
         )
 
-        // 1) PIN на 30-й секунде не обнуляет DEK
         val dek1 = ByteArray(32) { 0x33 }
         controller.onSessionOpened(createDummySession(dek1), null)
         clock.advanceBy(30_000L)
@@ -100,7 +94,6 @@ class LockControllerTest {
         assertEquals(LockState.ScreenLocked, controller.currentState())
         assertTrue(dek1.any { it != 0.toByte() })
 
-        // 2) onStop запускает 180-секундный отсчёт: сначала ScreenLocked, по истечении 180 с -> CryptoLocked
         val dek2 = ByteArray(32) { 0x44 }
         controller.onSessionOpened(createDummySession(dek2), null)
         clock.advanceBy(3_000L)
@@ -113,7 +106,6 @@ class LockControllerTest {
         assertEquals(LockReason.CountdownExpired, controller.lastLockReason())
         assertTrue(dek2.all { it == 0.toByte() })
 
-        // 3) ACTION_SCREEN_OFF запускает 180-секундный отсчёт: через 179 с ключ жив, на 180 с -> CryptoLocked
         val dek3 = ByteArray(32) { 0x55 }
         controller.onSessionOpened(createDummySession(dek3), null)
         clock.advanceBy(2_000L)
@@ -134,10 +126,10 @@ class LockControllerTest {
         val clock = FakeClock(nowMs = 5_000L)
         val killedPids = mutableListOf<Int>()
         val bm25 = Bm25Index()
-        bm25.build(listOf(FileDoc("1", "secret.md", Format.MD, "секретный текст заметки", 100L, 100L)))
-        assertTrue(bm25.query("секретный").isNotEmpty())
+        bm25.build(listOf(FileDoc("1", "secret.md", Format.MD, "secret note body", 100L, 100L)))
+        assertTrue(bm25.query("secret").isNotEmpty())
 
-        var clipboardText: String? = "секретная строка из буфера"
+        var clipboardText: String? = "secret clipboard string"
         var shmClosed = 0
         var ioClosed = 0
 
@@ -149,7 +141,6 @@ class LockControllerTest {
             onCloseSharedMemory = { shmClosed++ },
             clock = { clock.nowMs }
         )
-        // Проверяем также защиту от убийства собственного процесса myPid
         controller.registerLlmProcess(2000)
 
         val dek = ByteArray(32) { 0x7F }
@@ -160,16 +151,12 @@ class LockControllerTest {
         assertEquals(LockState.CryptoLocked, controller.currentState())
         assertEquals(LockReason.Manual, controller.lastLockReason())
         assertNull(controller.activeSession())
-        // Повторное чтение буфера DEK даёт строго нули
         assertTrue(dek.all { it == 0.toByte() })
         assertTrue(dek.copyOf().all { it == 0.toByte() })
-        // BM25 очищен
         assertEquals(0, bm25.docCount())
         assertEquals(0, bm25.termCount())
-        assertTrue(bm25.query("секретный").isEmpty())
-        // Клипборд очищен
+        assertTrue(bm25.query("secret").isEmpty())
         assertNull(clipboardText)
-        // SharedMemory и IO закрыты, :llm убит
         assertEquals(1, shmClosed)
         assertEquals(1, ioClosed)
         assertEquals(listOf(2000), killedPids)
@@ -189,7 +176,6 @@ class LockControllerTest {
         controller.lockNow(LockReason.Manual)
         assertEquals(LockState.CryptoLocked, controller.currentState())
 
-        // Попытка разблокировки по PIN после lockNow оставляет состояние CryptoLocked
         clock.advanceBy(500L)
         controller.onScreenPinVerified()
         assertEquals(LockState.CryptoLocked, controller.currentState())
@@ -208,7 +194,6 @@ class LockControllerTest {
         val dek = ByteArray(32) { 0x66 }
         controller.onSessionOpened(createDummySession(dek), null)
 
-        // 12 интервалов по 20 секунд = 4 минуты (240 000 мс > CRYPTO_IDLE_MS 180 000 мс)
         repeat(12) {
             clock.advanceBy(20_000L)
             controller.onTick()

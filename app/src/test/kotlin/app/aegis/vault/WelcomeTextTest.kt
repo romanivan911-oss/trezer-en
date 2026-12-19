@@ -12,15 +12,15 @@ class WelcomeTextTest {
             File("src/main/res/values/strings.xml")
         ).first { it.exists() }.readText(Charsets.UTF_8)
 
-        assertTrue(stringsFile.contains("<string name=\"app_name\">Трейзер</string>"))
-        assertTrue(stringsFile.contains("Автономное зашифрованное хранилище"))
-        assertTrue(stringsFile.contains("Если фраза потеряна, контейнер не открыть ничем."))
+        assertTrue(stringsFile.contains("<string name=\"app_name\">TREZER EN</string>"))
+        assertTrue(stringsFile.contains("Offline encrypted vault"))
+        assertTrue(stringsFile.contains("If the passphrase is lost, the container cannot be opened by anyone."))
         assertTrue(stringsFile.contains("XChaCha20-Poly1305"))
         assertTrue(stringsFile.contains("Argon2id"))
 
         val lower = stringsFile.lowercase()
-        assertFalse("военн" in lower)
-        assertFalse("невзламываем" in lower)
+        assertFalse("military" in lower)
+        assertFalse("unbreakable" in lower)
         assertFalse("100 %" in lower || "100%" in lower)
     }
 }
