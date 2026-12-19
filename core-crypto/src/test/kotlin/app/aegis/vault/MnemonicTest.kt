@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class MnemonicTest {
-    private class FixedBytesRandom(private val payload: ByteArray, private val failAfterCopy: Boolean = false) : RandomSource {
+    private class FixedBytesRandom(private val payload: ByteArray) : RandomSource {
         var lastBuffer: ByteArray? = null
         override fun bytes(count: Int): ByteArray {
             val copy = payload.copyOf(count)
@@ -14,53 +14,44 @@ class MnemonicTest {
     }
 
     @Test
-    fun `step 20_11 known 11 entropy bytes map deterministically to exact 7 words literal`() {
-        // Вектор 1: 11 нулевых байт -> 7 индексов 0 -> 7 раз первое слово словаря ("привет")
+    fun `known 11 entropy bytes map deterministically to exact 7 EN words`() {
         val zeroRng = FixedBytesRandom(ByteArray(11) { 0x00 })
         val zeroWords = Mnemonic.generate(zeroRng)
         assertEquals(
-            listOf("привет", "привет", "привет", "привет", "привет", "привет", "привет"),
+            listOf("abacus", "abacus", "abacus", "abacus", "abacus", "abacus", "abacus"),
             zeroWords.map { String(it) }
         )
-        // Проверка затирания буфера энтропии в finally (шаг 20.9)
         assertTrue(zeroRng.lastBuffer!!.all { it == 0.toByte() })
 
-        // Вектор 2: 11 байт 0xFF -> 7 индексов 4095 (0xFFF) -> 7 раз последнее слово словаря ("мясцо")
         val maxRng = FixedBytesRandom(ByteArray(11) { 0xFF.toByte() })
         val maxWords = Mnemonic.generate(maxRng)
         assertEquals(
-            listOf("мясцо", "мясцо", "мясцо", "мясцо", "мясцо", "мясцо", "мясцо"),
+            listOf("zoom", "zoom", "zoom", "zoom", "zoom", "zoom", "zoom"),
             maxWords.map { String(it) }
         )
         assertTrue(maxRng.lastBuffer!!.all { it == 0.toByte() })
 
-        // Вектор 3: 12-битные коды 0, 1, 2, 3, 4, 5, 6 (84 бита) + младшие 4 бита мусора 0x0F (отбрасываются!)
-        // 0x000, 0x001, 0x002, 0x003, 0x004, 0x005, 0x006, 0xF -> байты:
-        // 00 00 | 01 00 | 20 03 | 00 40 | 05 00 | 6F
         val seqBytes = byteArrayOf(
             0x00, 0x00, 0x01, 0x00, 0x20, 0x03, 0x00, 0x40, 0x05, 0x00, 0x6F
         )
         val seqRng = FixedBytesRandom(seqBytes)
         val seqWords = Mnemonic.generate(seqRng)
         assertEquals(
-            listOf("привет", "дело", "мистер", "человек", "мама", "отец", "друг"),
+            listOf("abacus", "abdomen", "abide", "abiding", "ability", "ablaze", "able"),
             seqWords.map { String(it) }
         )
         assertTrue(seqRng.lastBuffer!!.all { it == 0.toByte() })
     }
 
     @Test
-    fun `step 20_6_to_20_9 indexOf normalization yo-to-e and entropy wipe on exception`() {
-        // O(1) поиск с нормализацией регистра, ё->е, пробелов и дефисов
-        assertEquals(0, Mnemonic.indexOf("  ПРИВЕТ  ".toCharArray()))
-        assertEquals(-1, Mnemonic.indexOf("несуществующееслово".toCharArray()))
+    fun `indexOf normalization whitespace hyphens and entropy wipe on exception`() {
+        assertEquals(0, Mnemonic.indexOf("  ABACUS  ".toCharArray()))
+        assertEquals(-1, Mnemonic.indexOf("nonexistentwordxyz".toCharArray()))
 
-        // Проверка нормализации ё -> е и удаления дефисов
-        val norm = Mnemonic.normalize("  ЁЛКА-палка   Слово ".toCharArray())
-        assertArrayEquals("елкапалка слово".toCharArray(), norm)
+        val norm = Mnemonic.normalize("  ABACUS-abdomen   Abide ".toCharArray())
+        assertArrayEquals("abacusabdomen abide".toCharArray(), norm)
 
-        // Затирание буфера энтропии даже при выбросе исключения внутри generate
-        val badList = listOf("однослово")
+        val badList = listOf("singleword")
         val rng = FixedBytesRandom(ByteArray(11) { 0x5A })
         assertThrows(IllegalArgumentException::class.java) {
             Mnemonic.generate(rng, badList)

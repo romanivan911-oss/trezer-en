@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-WORDLIST_FILE="core-crypto/src/main/resources/wordlist_ru.txt"
+WORDLIST_FILE="core-crypto/src/main/resources/wordlist_en.txt"
 INVARIANT_TEST="core-crypto/src/test/kotlin/app/aegis/vault/WordlistInvariantsTest.kt"
 STOPWORDS_FILE="scripts/stop-words.txt"
 

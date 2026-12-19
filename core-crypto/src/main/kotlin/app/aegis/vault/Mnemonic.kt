@@ -8,39 +8,13 @@ data class WordlistReport(
 )
 
 object WordlistValidator {
-    fun phoneticKey(word: String): String {
-        val sb = StringBuilder(word.length)
-        for (i in word.indices) {
-            val ch = when (val c = word[i].lowercaseChar()) {
-                'ё' -> 'е'
-                'й' -> 'и'
-                else -> c
-            }
-            val normalized = if (i == word.lastIndex) {
-                when (ch) {
-                    'б' -> 'п'
-                    'в' -> 'ф'
-                    'г' -> 'к'
-                    'д' -> 'т'
-                    'ж' -> 'ш'
-                    'з' -> 'с'
-                    else -> ch
-                }
-            } else {
-                ch
-            }
-            sb.append(normalized)
-        }
-        return sb.toString()
-    }
-
     fun validateExact(words: List<String>, expectedCount: Int = Mnemonic.SIZE): WordlistReport {
         require(words.size == expectedCount) {
-            "Ожидалось ровно $expectedCount слов, получено: ${words.size}"
+            "Expected exactly $expectedCount words, got: ${words.size}"
         }
         val report = validate(words, expectedCount)
         require(report.valid) {
-            "Словарь не прошёл валидацию: ${report.errors.take(5).joinToString("; ")}"
+            "Wordlist validation failed: ${report.errors.take(5).joinToString("; ")}"
         }
         return report
     }
@@ -48,33 +22,28 @@ object WordlistValidator {
     fun validate(words: List<String>, expectedCount: Int? = Mnemonic.SIZE): WordlistReport {
         val errors = mutableListOf<String>()
         if (expectedCount != null && words.size != expectedCount) {
-            errors.add("Ожидалось ровно $expectedCount слов, получено: ${words.size}")
+            errors.add("Expected exactly $expectedCount words, got: ${words.size}")
         }
         val seenWords = HashSet<String>(words.size)
-        val seenPrefixes = HashMap<String, String>(words.size)
-        val seenPhonetics = HashMap<String, String>(words.size)
 
         for ((idx, w) in words.withIndex()) {
-            if (w.length !in 4..8) {
-                errors.add("Слово #$idx '$w': длина ${w.length} вне диапазона 4..8")
+            if (w.length !in 4..7) {
+                errors.add("Word #$idx '$w': length ${w.length} outside 4..7")
             }
-            if (w != w.lowercase() || w.any { it !in 'а'..'я' }) {
-                errors.add("Слово #$idx '$w': допустимы только строчные русские буквы а-я без ё, дефисов и пробелов")
+            if (w != w.lowercase() || w.any { it !in 'a'..'z' }) {
+                errors.add("Word #$idx '$w': only lowercase ASCII letters a-z allowed")
             }
             if (!seenWords.add(w)) {
-                errors.add("Дубликат слова: '$w'")
+                errors.add("Duplicate word: '$w'")
             }
-            if (w.length >= 4) {
-                val p4 = w.substring(0, 4)
-                val prev = seenPrefixes.putIfAbsent(p4, w)
-                if (prev != null && prev != w) {
-                    errors.add("Конфликт 4-буквенного префикса '$p4': '$prev' и '$w'")
+        }
+
+        for (w in words) {
+            for (len in 4 until w.length) {
+                val sub = w.substring(0, len)
+                if (sub in seenWords) {
+                    errors.add("Prefix collision: '$sub' is a prefix of '$w'")
                 }
-            }
-            val pKey = phoneticKey(w)
-            val prevPhon = seenPhonetics.putIfAbsent(pKey, w)
-            if (prevPhon != null && prevPhon != w) {
-                errors.add("Конфликт омофонов '$pKey': '$prevPhon' и '$w'")
             }
         }
         return WordlistReport(errors.isEmpty(), errors)
@@ -90,10 +59,10 @@ object Mnemonic {
 
     init {
         require(SIZE > 0 && (SIZE and (SIZE - 1)) == 0) {
-            "SIZE ($SIZE) обязан быть степенью двойки"
+            "SIZE ($SIZE) must be a power of two"
         }
         require(BITS * WORDS == ENTROPY_BITS) {
-            "BITS ($BITS) * WORDS ($WORDS) должно равняться ENTROPY_BITS ($ENTROPY_BITS)"
+            "BITS ($BITS) * WORDS ($WORDS) must equal ENTROPY_BITS ($ENTROPY_BITS)"
         }
     }
 
@@ -108,15 +77,15 @@ object Mnemonic {
         map
     }
 
-    private val PREFIX4_TO_INDEX: Map<String, Int> by lazy {
-        val map = HashMap<String, Int>(WORDS_LIST.size * 2)
+    private val PREFIX4_TO_INDICES: Map<String, IntArray> by lazy {
+        val grouped = HashMap<String, MutableList<Int>>(WORDS_LIST.size)
         for (i in WORDS_LIST.indices) {
             val w = WORDS_LIST[i]
             if (w.length >= 4) {
-                map[w.substring(0, 4)] = i
+                grouped.getOrPut(w.substring(0, 4)) { ArrayList(2) }.add(i)
             }
         }
-        map
+        grouped.mapValues { (_, list) -> list.toIntArray() }
     }
 
     private val PREFIX3_TO_INDICES: Map<String, IntArray> by lazy {
@@ -153,8 +122,8 @@ object Mnemonic {
     }
 
     private fun loadWordlistResource(): List<String> {
-        val stream = Mnemonic::class.java.getResourceAsStream("/wordlist_ru.txt")
-            ?: error("Ресурс /wordlist_ru.txt не найден в classpath")
+        val stream = Mnemonic::class.java.getResourceAsStream("/wordlist_en.txt")
+            ?: error("Resource /wordlist_en.txt not found in classpath")
         val lines = stream.bufferedReader(Charsets.UTF_8).use { reader ->
             reader.readLines().filter { it.isNotEmpty() }
         }
@@ -163,10 +132,10 @@ object Mnemonic {
     }
 
     fun generate(random: RandomSource, wordList: List<String> = WORDS_LIST): List<CharArray> {
-        require(wordList.size == SIZE) { "Ожидается словарь размером $SIZE, получено: ${wordList.size}" }
+        require(wordList.size == SIZE) { "Expected wordlist of size $SIZE, got: ${wordList.size}" }
         val entropy = random.bytes(11)
         try {
-            require(entropy.size >= 11) { "Недостаточно байт энтропии: ${entropy.size}" }
+            require(entropy.size >= 11) { "Insufficient entropy bytes: ${entropy.size}" }
             val result = ArrayList<CharArray>(WORDS)
             for (wordIdx in 0 until WORDS) {
                 val bitOffset = wordIdx * BITS
@@ -197,31 +166,26 @@ object Mnemonic {
         if (norm.isEmpty()) return emptyList()
         return when {
             norm.length >= 4 -> {
-                val idx = PREFIX4_TO_INDEX[norm.substring(0, 4)] ?: return emptyList()
-                val word = WORDS_LIST[idx]
-                if (word.startsWith(norm)) listOf(idx) else emptyList()
+                val candidates = PREFIX4_TO_INDICES[norm.substring(0, 4)] ?: return emptyList()
+                if (norm.length == 4) {
+                    candidates.toList()
+                } else {
+                    candidates.filter { idx -> WORDS_LIST[idx].startsWith(norm) }
+                }
             }
-            norm.length == 3 -> {
-                PREFIX3_TO_INDICES[norm]?.toList() ?: emptyList()
-            }
-            norm.length == 2 -> {
-                PREFIX2_TO_INDICES[norm]?.toList() ?: emptyList()
-            }
-            else -> {
-                PREFIX1_TO_INDICES[norm[0]]?.toList() ?: emptyList()
-            }
+            norm.length == 3 -> PREFIX3_TO_INDICES[norm]?.toList() ?: emptyList()
+            norm.length == 2 -> PREFIX2_TO_INDICES[norm]?.toList() ?: emptyList()
+            else -> PREFIX1_TO_INDICES[norm[0]]?.toList() ?: emptyList()
         }
     }
 
     fun normalizeWord(input: CharArray): String {
         if (input.isEmpty()) return ""
-        val raw = String(input)
-        val nfc = Normalizer.normalize(raw, Normalizer.Form.NFC)
+        val nfc = Normalizer.normalize(String(input), Normalizer.Form.NFC)
         val sb = StringBuilder(nfc.length)
         for (ch in nfc) {
             if (ch.isWhitespace() || ch == '-') continue
-            val lower = ch.lowercaseChar()
-            sb.append(if (lower == 'ё') 'е' else lower)
+            sb.append(ch.lowercaseChar())
         }
         return sb.toString()
     }
@@ -253,8 +217,7 @@ object Mnemonic {
             } else if (ch == '-') {
                 continue
             } else {
-                val lower = ch.lowercaseChar()
-                out.add(if (lower == 'ё') 'е' else lower)
+                out.add(ch.lowercaseChar())
                 prevSpace = false
             }
         }
