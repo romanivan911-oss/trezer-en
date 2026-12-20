@@ -27,3 +27,5 @@ splash_new.jpg
 pp/
 TamperTest.kt
 TREZER_PROJECT_JOURNAL.md
+*.ggml
+DO_NOT_PUBLISH-*

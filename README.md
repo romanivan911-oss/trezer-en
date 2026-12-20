@@ -4,6 +4,8 @@
 
 > **User Guide:** See [docs/HELP_EN.md](docs/HELP_EN.md) for complete step-by-step instructions.
 
+> **Not compatible with the Russian build:** TREZER EN uses a different 4,096-word English wordlist, a separate Android package ID, and a distinct signing key. Containers and passphrases from the EN build cannot be opened by the Russian build (`ru-v1.1.1`) and vice versa.
+
 ---
 
 ## Key Architectural Properties
@@ -42,11 +44,26 @@
 
 ---
 
+## Installation & Verification
+
+Download `TREZER-EN-v1.0.0-signed.apk` and `SHA256SUMS.txt` from the [`en-v1.0.0` release](../../releases/tag/en-v1.0.0).
+
+Verify checksums and APK permissions:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+aapt2 dump permissions TREZER-EN-v1.0.0-signed.apk
+```
+
+The only declared permission in the release APK is `android.permission.RECORD_AUDIO` (no `INTERNET`).
+
 ## Building from Source
 
 ```bash
 ./gradlew testDebugUnitTest assembleRelease
 ```
+
+Sign the unsigned release APK with `apksigner` using your own keystore.
 
 ---
 
@@ -60,4 +77,6 @@ TREZER is free and open-source software with no ads, trackers, or subscriptions.
 
 Copyright © 2026 **URSco**.
 
-Source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. For commercial licensing inquiries (use in proprietary products without GPL obligations): **ursco@inbox.ru**.
+* TREZER source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)** (see [LICENSE](LICENSE)).
+* Embedded `whisper.cpp` and `ggml` components are licensed under the **MIT License** (see [NOTICE](NOTICE)).
+* For commercial licensing inquiries (use in proprietary products without GPL obligations): **ursco@inbox.ru**.

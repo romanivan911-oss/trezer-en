@@ -1,12 +1,12 @@
-# 1. Сохранение BouncyCastle (Argon2id использует рефлексивную загрузку алгоритмов/провайдеров)
+# 1. Keep BouncyCastle (Argon2id uses reflective loading of algorithms/providers)
 -keep class org.bouncycastle.** { *; }
 -dontwarn org.bouncycastle.**
 
-# 2. Сохранение точек входа Activity / Service (включая изолированный процесс :llm)
+# 2. Keep Activity / Service entry points (including isolated :llm process)
 -keep class app.aegis.vault.MainActivity { *; }
 -keep class app.aegis.vault.llm.GemmaService { *; }
 
-# 3. Сохранение Compose runtime / Saver / Parcelable точек входа
+# 3. Keep Compose runtime / Saver / Parcelable entry points
 -keepclassmembers class * implements androidx.compose.runtime.saveable.Saver {
     *;
 }

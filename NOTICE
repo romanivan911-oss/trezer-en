@@ -1,0 +1,6 @@
+TREZER EN — Third-Party Software Notices
+========================================
+
+This project includes components from whisper.cpp and ggml:
+Copyright (c) 2023-2024 The ggml authors
+Licensed under the MIT License.
