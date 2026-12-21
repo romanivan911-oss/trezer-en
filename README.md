@@ -1,6 +1,6 @@
 # TREZER EN (v1.0.1-en · Pool v3)
 
-[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F66%20clean-brightgreen)](https://https://virustotal.com/gui/file/9221c7960d8c7fefc415f925e5d644d5c4dd66c0c78d6c9a1a72b44fe39bcbca) [![Exodus Trackers](https://img.shields.io/badge/Trackers-0%2F432%20(Exodus%20DB)-brightgreen)](https://reports.exodus-privacy.eu.org/en)
+[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F66%20clean-brightgreen)](https://www.virustotal.com/gui/file/9221c7960d8c7fefc415f925e5d644d5c4dd66c0c78d6c9a1a72b44fe39bcbca) [![Exodus Trackers](https://img.shields.io/badge/Trackers-0%2F432%20(Exodus%20DB)-brightgreen)](https://reports.exodus-privacy.eu.org/en)
 
 **TREZER** is an autonomous, 100% offline cryptographic vault for Android (notes, documents, tables, and offline speech-to-text powered by `whisper.cpp`) built around a **static pool of indistinguishable storage slots**, a steganographic header envelope, FIFO ring rotation without occupancy oracles, instant zero-trace duress erasure, and an isolated custom keyboard.
 
