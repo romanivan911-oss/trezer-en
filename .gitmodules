@@ -1,0 +1,3 @@
+[submodule "platform-llm/src/main/cpp/whisper"]
+	path = platform-llm/src/main/cpp/whisper
+	url = https://github.comggerganov/whisper.cpp.git

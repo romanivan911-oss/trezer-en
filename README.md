@@ -60,8 +60,14 @@ The only declared permission in the release APK is `android.permission.RECORD_AU
 ## Building from Source
 
 ```bash
+git clone --recursive https://github.comromanivan911-oss/trezer-en.git
+cd trezer-en
+# in an existing clone:
+# git submodule update --init --recursive
 ./gradlew testDebugUnitTest assembleRelease
 ```
+
+`whisper.cpp` is included as a git submodule (`platform-llm/src/main/cpp/whisper`); `--recursive` (or `git submodule update --init --recursive`) is required, otherwise the native build fails.
 
 Sign the unsigned release APK with `apksigner` using your own keystore.
 
