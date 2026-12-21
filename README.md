@@ -85,6 +85,6 @@ Networks, warnings and details: [DONATE.md](DONATE.md).
 
 Copyright © 2026 **URSco**.
 
-* TREZER source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)** (see [LICENSE](LICENSE)).
+* TREZER source code is licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)** (see [LICENSE](LICENSE)).
 * Embedded `whisper.cpp` and `ggml` components are licensed under the **MIT License** (see [NOTICE](NOTICE)).
 * For commercial licensing inquiries (use in proprietary products without GPL obligations): **ursco@inbox.ru**.

@@ -30,4 +30,4 @@ Testing on more devices, the next releases and the Windows decryptor.
 ## Transparency
 
 - Source code: https://github.com/romanivan911-oss/trezer-en
-- License: GPL-3.0 (TREZER), MIT (whisper.cpp, ggml) — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+- License: GPL-3.0-or-later (TREZER), MIT (whisper.cpp, ggml) — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
