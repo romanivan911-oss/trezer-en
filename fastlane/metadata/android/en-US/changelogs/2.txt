@@ -1,0 +1,2 @@
+• Point offline speech recognition model downloads to the project HuggingFace repository (URSco/trezer-en-whisper).
+• Add whisper.cpp git submodule, full GNU GPL-3.0-or-later license text, and F-Droid store metadata.
