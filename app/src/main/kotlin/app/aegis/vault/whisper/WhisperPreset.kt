@@ -4,7 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import java.io.File
 
-private const val HF_BASE = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
+private const val HF_BASE = "https://huggingface.co/URSco/trezer-en-whisper/resolve/main/"
 
 enum class WhisperPreset(
     val id: String,

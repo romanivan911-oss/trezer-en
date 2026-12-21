@@ -52,9 +52,9 @@
 
 * Press and hold **Hold to dictate** — speech recognition runs **100% locally on your phone** with zero network access.
 * Recording duration adapts automatically to the selected model class: up to **15 seconds** for compact models (**Fast** / **Minimum**) and up to **30 seconds** for larger models (**Max** / **Balance**).
-* Official model repository: **`https://huggingface.co`** (direct download buttons and links are built into **Security & Keys → Speech recognition**). Download the desired `.en` `.bin` file in your browser and import it via **Import**; only exact-size `ggml` model files are accepted:
+* Official model repository: **`https://huggingface.co/URSco/trezer-en-whisper`** (direct download buttons and links are built into **Security & Keys → Speech recognition**). Download the desired `.en` `.bin` file in your browser and import it via **Import**; only exact-size `ggml` model files are accepted:
   * **Max** — `ggml-small.en-q8_0.bin` (`264,477,561` bytes / ~252 MB, SHA-256: `67a179f608ea6114bd3fdb9060e762b588a3fb3bd00c4387971be4d177958067`) — best accuracy on 8–12 GB RAM devices (up to 30 s);
-  * **Balance** — `ggml-small-q5_1.bin` (`190,085,487` bytes / ~181 MB, SHA-256: `ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb`) — high accuracy on 6+ GB RAM devices (up to 30 s);
+  * **Balance** — `ggml-small.en-q5_1.bin` (`190,098,681` bytes / ~181 MB, SHA-256: `bfdff4894dcb76bbf647d56263ea2a96645423f1669176f4844a1bf8e478ad30`) — high accuracy on 6+ GB RAM devices (up to 30 s);
   * **Fast** — `ggml-base.en-q5_1.bin` (`59,721,011` bytes / ~59 MB, SHA-256: `4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f`) — optimal for 4 GB RAM devices (up to 15 s);
   * **Minimum** — `ggml-tiny.en-q5_1.bin` (`32,166,155` bytes / ~32 MB, SHA-256: `c77c5766f1cef09b6b7d47f21b546cbddd4157886b3b5d6d4f709e91e66c7c2b`) — smallest footprint for 3–4 GB RAM devices (up to 15 s).
 
