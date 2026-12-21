@@ -1,7 +1,0 @@
-openai-api-base: http://127.0.0
-openai-api-key: local
-model: openai/gemma-4-26B-A4B-it
-edit-format: diff
-show-model-warnings: false
-show-release-notes: false
-auto-commits: true

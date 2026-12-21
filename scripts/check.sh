@@ -92,4 +92,5 @@ if [ "${1:-}" != "" ] && [ -f "$1" ] && [ -n "${AAPT_BIN:-}" ]; then
     fi
 fi
 
+bash "$(dirname "$0")/check-ascii.sh"
 echo "SUCCESS: All architectural checks passed!"

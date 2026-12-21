@@ -46,7 +46,7 @@
 
 ## Installation & Verification
 
-Download `TREZER-EN-v1.0.0-signed.apk` and `SHA256SUMS.txt` from the [`en-v1.0.0` release](../../releases/tag/en-v1.0.0).
+Download `TREZER-EN-v1.0.0-signed.apk` and `SHA256SUMS.txt` from the [`en-v1.0.0` release](https://github.com).
 
 Verify checksums and APK permissions:
 
@@ -69,9 +69,11 @@ Sign the unsigned release APK with `apksigner` using your own keystore.
 
 ## Support & Donate
 
-TREZER is free and open-source software with no ads, trackers, or subscriptions. If you find the project useful, you can support ongoing development with a voluntary donation:
+TREZER is free and open-source software with no ads, trackers, or subscriptions. If you find the project useful, you can support ongoing development with a voluntary crypto donation:
 
-* **Support via CloudTips (SBP / Card):** [https://pay.cloudtips.ru/p/b50c2e41](https://pay.cloudtips.ru/p/b50c2e41)
+* **TON / USDT-TON:** `UQANLVlFWlexP51IUBL-rIcP9KwPHXDsF8UCs2NDyvutmJ2-`
+
+Networks, warnings and details: [DONATE.md](DONATE.md).
 
 ## License & Contact
 

@@ -1,4 +1,4 @@
-﻿package app.aegis.vault
+package app.aegis.vault
 
 import java.nio.charset.StandardCharsets
 
