@@ -60,7 +60,7 @@ The only declared permission in the release APK is `android.permission.RECORD_AU
 ## Building from Source
 
 ```bash
-git clone --recursive https://github.comromanivan911-oss/trezer-en.git
+git clone --recursive https://github.com/romanivan911-oss/trezer-en.git
 cd trezer-en
 # in an existing clone:
 # git submodule update --init --recursive
