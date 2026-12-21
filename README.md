@@ -46,7 +46,7 @@
 
 ## Installation & Verification
 
-Download `TREZER-EN-v1.0.0-signed.apk` and `SHA256SUMS.txt` from the [`en-v1.0.0` release](https://github.com).
+Download `TREZER-EN-v1.0.0-signed.apk` and `SHA256SUMS.txt` from the [`en-v1.0.0` release](https://github.com/romanivan911-oss/trezer-en/releases/tag/en-v1.0.0).
 
 Verify checksums and APK permissions:
 
