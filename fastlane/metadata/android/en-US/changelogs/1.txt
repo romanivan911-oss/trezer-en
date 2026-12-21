@@ -1,0 +1,2 @@
+First public release of TREZER EN.
+Static pool of 256 MiB slots, 7-word English passphrase, duress wipe, on-device whisper.cpp dictation, isolated QWERTY keyboard, desktop decryptor.
