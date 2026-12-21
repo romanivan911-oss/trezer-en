@@ -10,3 +10,4 @@ Source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
 2. **Bouncy Castle Crypto APIs** — Legion of the Bouncy Castle Inc. (MIT / Bouncy Castle License)
 3. **AndroidX / Jetpack Compose / Kotlin** — Google LLC / JetBrains s.r.o. (Apache License 2.0)
 4. **Desktop Decryptor (`TrezerDecryptor.exe`):** `argon2-cffi` (MIT), `PyNaCl` / `libsodium` (Apache-2.0 / ISC), `cryptography` (Apache-2.0 / BSD-3-Clause)
+5. **LiteRT-LM (`com.google.ai.edge.litertlm:litertlm-android:0.20.1`)** — Google LLC (Apache License 2.0)
