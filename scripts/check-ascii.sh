@@ -3,7 +3,7 @@
 # Usage: bash scripts/check-ascii.sh
 set -uo pipefail
 
-$(command -v python3 || command -v python) - <<'PY'
+$(python3 --version >/dev/null 2>&1 && echo python3 || echo python) - <<'PY'
 import subprocess, sys, re
 
 CYR = re.compile('[\u0400-\u04FF]')
