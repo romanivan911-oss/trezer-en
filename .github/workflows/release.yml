@@ -14,6 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Checkout whisper.cpp native dependency
+        run: |
+          if [ ! -f platform-llm/src/main/cpp/whisper/CMakeLists.txt ]; then
+            rm -rf platform-llm/src/main/cpp/whisper
+            git clone https://github.com/ggml-org/whisper.cpp.git platform-llm/src/main/cpp/whisper
+            git -C platform-llm/src/main/cpp/whisper checkout c331e9ca30b539cb5104150cabd654b6d6cd011c
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
