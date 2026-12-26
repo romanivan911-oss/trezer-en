@@ -55,6 +55,25 @@ class ScreenLockVerifier(
         return true
     }
 
+    /** P0-1: export the verifier (salt + Argon2id tag) into container settings. The PIN itself is not exported. */
+    @Synchronized
+    fun exportVerifier(): String? {
+        val s = salt ?: return null
+        val g = tag ?: return null
+        return PinVerifier.format(s, g)
+    }
+
+    /** P0-1: restore the verifier from settings without re-running Argon2id. */
+    @Synchronized
+    fun restoreVerifier(encoded: String): Boolean {
+        val parsed = PinVerifier.parse(encoded) ?: return false
+        wipeInternal()
+        salt = parsed.first
+        tag = parsed.second
+        failedAttempts = 0
+        return true
+    }
+
     sealed interface VerifyOutcome {
         object Valid : VerifyOutcome
         data class Invalid(val attemptsLeft: Int) : VerifyOutcome

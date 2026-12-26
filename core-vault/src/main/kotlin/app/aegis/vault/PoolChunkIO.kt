@@ -8,13 +8,27 @@ class PoolChunkIO(
     private val random: RandomSource,
     private val onHeaderWritten: () -> Unit = {}
 ) : ChunkIO {
+    @Volatile private var corruptHeader: Boolean = false
+
     override fun size(): Long = base.size()
+
+    override fun isCorrupt(): Boolean = corruptHeader
 
     override fun readChunk(index: Int): ByteArray {
         val raw = base.readChunk(index)
-        if (index != 0 || raw.size < Constants.ENVELOPE_TOTAL_SIZE) return raw
-        val plainHdr = HeaderEnvelope.openOrNull(raw.copyOfRange(0, Constants.ENVELOPE_TOTAL_SIZE), fileIndex, provider, aead)
-            ?: return raw
+        if (index != 0) return raw
+        // P0-3. An empty slot (all zeros) is "empty": silence, not an error.
+        if (raw.isNotEmpty() && raw.all { it == 0.toByte() }) { corruptHeader = false; return raw }
+        // The slot is not empty but carries no header envelope — "corrupted".
+        if (raw.size < Constants.ENVELOPE_TOTAL_SIZE || raw.size < Constants.CHUNK) { corruptHeader = true; return raw }
+        val env = raw.copyOfRange(0, Constants.ENVELOPE_TOTAL_SIZE)
+        val plainHdr = try {
+            HeaderEnvelope.openOrNull(env, fileIndex, provider, aead)
+        } catch (e: Exception) {
+            env.fill(0); raw.fill(0); throw e
+        }
+        if (plainHdr == null) { corruptHeader = true; env.fill(0); return raw }
+        corruptHeader = false
         return try {
             val out = ByteArray(Constants.CHUNK)
             System.arraycopy(plainHdr, 0, out, 0, Constants.HEADER)
@@ -22,6 +36,7 @@ class PoolChunkIO(
             out
         } finally {
             plainHdr.fill(0)
+            env.fill(0)
             raw.fill(0)
         }
     }
@@ -38,6 +53,7 @@ class PoolChunkIO(
             val tail = random.bytes(Constants.CHUNK - Constants.ENVELOPE_TOTAL_SIZE)
             System.arraycopy(tail, 0, wrapped, Constants.ENVELOPE_TOTAL_SIZE, tail.size)
             base.writeChunk(0, wrapped)
+            corruptHeader = false
             onHeaderWritten()
         } finally {
             env.fill(0)

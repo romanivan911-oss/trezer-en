@@ -25,7 +25,12 @@ data class VaultSettings(
     val lockOnBackground: Boolean = true,
     val clipboardClear: ClipboardClearMode = ClipboardClearMode.IMMEDIATE,
     val whisperPresetId: String = "max",
-    val pinCode: String = ""
+    /** P0-1: screen PIN verifier — "v1:<salt hex>:<tag hex>"; the PIN itself is never stored. */
+    val pinVerifier: String = "",
+    /** Migration only: before v1.1.2 the settings stored a plaintext PIN. */
+    val legacyPinCode: String = "",
+    /** P1-6: lock the session when USB switches to a data-transfer mode. */
+    val usbGuard: Boolean = true
 ) {
     companion object {
         const val ENTRY_NAME = "__settings"
@@ -42,7 +47,8 @@ data class VaultSettings(
                 "lockOnBackground=${if (s.lockOnBackground) 1 else 0}",
                 "clipboardClear=${s.clipboardClear.code}",
                 "whisperPresetId=${s.whisperPresetId}",
-                "pinCode=${s.pinCode}"
+                "pinVerifier=${s.pinVerifier}",
+                "usbGuard=${if (s.usbGuard) 1 else 0}"
             ).joinToString("\n")
             return raw.toByteArray(StandardCharsets.UTF_8)
         }
@@ -64,7 +70,9 @@ data class VaultSettings(
                 lockOnBackground = (map["lockOnBackground"]?.toIntOrNull() ?: 1) != 0,
                 clipboardClear = ClipboardClearMode.fromCode(map["clipboardClear"]?.toIntOrNull() ?: 0),
                 whisperPresetId = map["whisperPresetId"]?.takeIf { it.isNotBlank() } ?: "max",
-                pinCode = map["pinCode"]?.filter { it in '0'..'9' }?.take(6) ?: ""
+                pinVerifier = map["pinVerifier"] ?: "",
+                legacyPinCode = map["pinCode"]?.filter { it in '0'..'9' }?.take(6) ?: "",
+                usbGuard = (map["usbGuard"]?.toIntOrNull() ?: 1) != 0
             )
         }
     }

@@ -107,61 +107,90 @@ class MultiVaultStorage(
     }
 
     private fun seqGuardFile(): File = File(dir.parentFile ?: dir, ".trezer_seq_guard")
+    private fun seqGuardBackupFile(): File = File(dir.parentFile ?: dir, ".trezer_seq_guard.bak")
+
+    /** P1-7: the guard file exists but cannot be parsed (truncated/corrupt) — "corrupted", not "empty". */
+    @Volatile var seqGuardCorrupt: Boolean = false
+        private set
+
+    private fun parseSeqGuard(f: File): Map<Int, Long>? {
+        if (!f.isFile) return null
+        return runCatching {
+            val map = LinkedHashMap<Int, Long>()
+            var seen = 0
+            for (line in f.readLines()) {
+                if (line.isBlank()) continue
+                val p = line.split(':')
+                if (p.size != 2) return null
+                val k = p[0].toIntOrNull() ?: return null
+                val v = p[1].toLongOrNull() ?: return null
+                map[k] = v
+                seen++
+            }
+            if (seen == 0) null else map
+        }.getOrNull()
+    }
 
     fun expectedSeqForSlot(slotIndex: Int): Long {
         if (slotIndex < 0) return -1L
+        val main = seqGuardFile()
+        val parsed = parseSeqGuard(main)
+        if (parsed != null) { seqGuardCorrupt = false; return parsed[slotIndex] ?: -1L }
+        if (!main.isFile) { seqGuardCorrupt = false; return -1L }   // the guard has not been created yet — "empty"
+        // The file exists but does not parse: try the backup, otherwise report "corrupted".
+        val bak = parseSeqGuard(seqGuardBackupFile())
+        if (bak != null) {
+            seqGuardCorrupt = false
+            writeSeqGuardAtomically(bak)
+            return bak[slotIndex] ?: -1L
+        }
+        seqGuardCorrupt = true
+        return -1L
+    }
+
+    /** P1-7: temp file -> fsync -> (old copy to .bak) -> atomic replace. */
+    private fun writeSeqGuardAtomically(map: Map<Int, Long>) {
         val f = seqGuardFile()
-        if (!f.isFile) return -1L
-        return runCatching {
-            f.readLines().firstNotNullOfOrNull { line ->
-                val parts = line.split(':')
-                if (parts.size == 2 && parts[0].toIntOrNull() == slotIndex) parts[1].toLongOrNull() else null
-            } ?: -1L
-        }.getOrDefault(-1L)
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        runCatching {
+            java.io.FileOutputStream(tmp).use { out ->
+                out.write(map.entries.joinToString("\n") { "${it.key}:${it.value}" }.toByteArray(Charsets.UTF_8))
+                out.flush()
+                out.fd.sync()
+            }
+            if (f.isFile) runCatching {
+                java.nio.file.Files.copy(f.toPath(), seqGuardBackupFile().toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+            AtomicRename.replace(tmp.toPath(), f.toPath())
+            seqGuardCorrupt = false
+        }.onFailure { runCatching { tmp.delete() } }
     }
 
     fun recordSeqForFile(file: File, seq: Long) {
         val idx = listVaultFiles().indexOfFirst { it.absolutePath == file.absolutePath }
         if (idx < 0 || seq <= 0L) return
         val map = LinkedHashMap<Int, Long>()
-        val f = seqGuardFile()
-        if (f.isFile) {
-            runCatching {
-                f.readLines().forEach { line ->
-                    val p = line.split(':')
-                    if (p.size == 2) {
-                        val k = p[0].toIntOrNull(); val v = p[1].toLongOrNull()
-                        if (k != null && v != null) map[k] = v
-                    }
-                }
-            }
-        }
+        parseSeqGuard(seqGuardFile())?.let { map.putAll(it) }
         map[idx] = maxOf(map[idx] ?: 0L, seq)
-        runCatching { f.writeText(map.entries.joinToString("\n") { "${it.key}:${it.value}" }) }
+        writeSeqGuardAtomically(map)
     }
 
     fun clearSeqGuardForSlot(slotIndex: Int) {
         if (slotIndex < 0) return
         val f = seqGuardFile()
         if (!f.isFile) return
-        runCatching {
-            val map = LinkedHashMap<Int, Long>()
-            f.readLines().forEach { line ->
-                val p = line.split(':')
-                if (p.size == 2) {
-                    val k = p[0].toIntOrNull(); val v = p[1].toLongOrNull()
-                    if (k != null && v != null && k != slotIndex) map[k] = v
-                }
-            }
-            if (map.isEmpty()) { f.writeBytes(random.bytes(64)); f.delete() }
-            else f.writeText(map.entries.joinToString("\n") { "${it.key}:${it.value}" })
-        }
+        val map = LinkedHashMap<Int, Long>()
+        parseSeqGuard(f)?.forEach { (k, v) -> if (k != slotIndex) map[k] = v }
+        if (map.isEmpty()) clearSeqGuard() else writeSeqGuardAtomically(map)
     }
 
     fun clearSeqGuard() {
         runCatching {
             val f = seqGuardFile()
             if (f.exists()) { f.writeBytes(random.bytes(64)); f.delete() }
+            val bak = seqGuardBackupFile()
+            if (bak.exists()) { bak.writeBytes(random.bytes(64)); bak.delete() }
+            seqGuardCorrupt = false
         }
     }
 
@@ -332,7 +361,14 @@ class MultiVaultStorage(
             val files = listVaultFiles()
             var fallbackSalt: ByteArray? = null
             for ((idx, f) in files.withIndex()) {
-                val hb = readUnmaskedHeader(f, idx) ?: continue
+                val hb = try {
+                    readUnmaskedHeader(f, idx)
+                } catch (e: java.security.GeneralSecurityException) {
+                    // P0-2: Keystore unavailable — not a "wrong phrase".
+                    return OpenAttempt(UnlockOutcome.KeystoreUnavailable, null, null)
+                } catch (e: java.security.ProviderException) {
+                    return OpenAttempt(UnlockOutcome.KeystoreUnavailable, null, null)
+                } ?: continue
                 val saltGlobal = hb.copyOfRange(56, 72)
                 if (fallbackSalt == null) fallbackSalt = saltGlobal
                 val off0 = 128; val off2 = 128 + 2 * Constants.SLOT_SIZE
@@ -366,6 +402,14 @@ class MultiVaultStorage(
                             }
                         }
                         return OpenAttempt(UnlockOutcome.InvalidPhrase, null, null)
+                    }
+                    Vault.OpenResult.Corrupt -> {
+                        poolIo.close()
+                        return OpenAttempt(UnlockOutcome.CorruptContainer, f, null)
+                    }
+                    Vault.OpenResult.Wiped -> {
+                        poolIo.close()
+                        return OpenAttempt(UnlockOutcome.AlreadyWiped, f, null)
                     }
                     else -> poolIo.close()
                 }

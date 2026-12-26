@@ -43,6 +43,8 @@ object Vault {
 
     fun open(pass: CharArray, io: ChunkIO, kdf: Argon2, aead: Aead, random: RandomSource = Csprng(), expectedSeq: Long = -1L): OpenResult {
         val c0 = io.readChunk(0)
+        // P0-3: "empty" and "corrupted" are distinct: a broken container is not masked as an empty slot.
+        if (io.isCorrupt()) { c0.fill(0); return OpenResult.Corrupt }
         if (c0.size < Constants.HEADER) { c0.fill(0); return OpenResult.Corrupt }
         val hb = c0.copyOfRange(0, Constants.HEADER)
         c0.fill(0)
@@ -216,16 +218,21 @@ class VaultSession(
 
         val newIdx = VaultIndex(entries, entries.flatMap { it.chunks }.toSet())
         val encoded = IndexCodec.encode(newIdx)
+        val idxCapacity = INDEX_CHUNKS * PLAIN_PER_CHUNK
+        // P0-4: the index size is checked BEFORE allocating the buffer and BEFORE writing to the container.
+        if (encoded.size + 4 > idxCapacity) return CommitResult.OutOfSpace
         val hash = Sha256Digest().sha256(encoded)
-        val padded = ByteArray(INDEX_CHUNKS * PLAIN_PER_CHUNK)
-        if (encoded.size + 4 > padded.size) return CommitResult.OutOfSpace
+        val padded = ByteArray(idxCapacity)
         ByteBuffer.wrap(padded, 0, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(encoded.size)
         System.arraycopy(encoded, 0, padded, 4, encoded.size)
         val idxNonce0 = random.bytes(24)
         val idxNonce1 = random.bytes(24)
         val idxNonces = listOf(idxNonce0, idxNonce1)
+        // P0-4: one reusable buffer instead of a copyOfRange per index chunk.
+        val part = ByteArray(PLAIN_PER_CHUNK)
         for (p in 0 until INDEX_CHUNKS) {
-            val ci = newIdxChunks[p]; val part = padded.copyOfRange(p * PLAIN_PER_CHUNK, (p + 1) * PLAIN_PER_CHUNK)
+            val ci = newIdxChunks[p]
+            System.arraycopy(padded, p * PLAIN_PER_CHUNK, part, 0, PLAIN_PER_CHUNK)
             io.writeChunk(ci, aead.seal(dek, idxNonces[p], part, Nonce.chunkAad(geomHash, ci.toLong())))
             part.fill(0)
         }
@@ -236,7 +243,7 @@ class VaultSession(
         val sbBytes = Superblock(nextSeq, newIdxChunks.first(), INDEX_CHUNKS, hash, idxNonce0, idxNonce1).toBytes()
         System.arraycopy(sbBytes, 0, hb, if (activeSbIsA) Constants.SB_B_AT else Constants.SB_A_AT, Constants.SB_SIZE)
         Vault.writeHeaderCrc(hb)
-        val c0 = io.readChunk(0).copyOf()
+        val c0 = io.readChunk(0)   // P0-4: no redundant copy
         hb.fill(0, 2048, 2112)
         System.arraycopy(hb, 0, c0, 0, Constants.HEADER)
         io.writeChunk(0, c0)

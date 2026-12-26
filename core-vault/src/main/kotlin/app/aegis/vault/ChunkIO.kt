@@ -6,4 +6,6 @@ interface ChunkIO : java.io.Closeable {
     fun writeChunk(i: Int, b: ByteArray)
     fun fsync()
     fun size(): Long
+    /** P0-3: the I/O layer reports a corrupted container, not an empty one. */
+    fun isCorrupt(): Boolean = false
 }

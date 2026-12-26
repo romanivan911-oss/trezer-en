@@ -85,8 +85,9 @@ def parse_header(hb: bytes) -> dict:
         raise ValueError("Header checksum (CRC-32) mismatch")
 
     geom_hash = hb[24:56]
-    calc_geom = hashlib.sha256(hb[0:24] + hb[88:128]).digest()
-    if geom_hash != calc_geom:
+    calc_geom_new = hashlib.sha256(hb[0:16] + hb[88:128]).digest()
+    calc_geom_old = hashlib.sha256(hb[0:24] + hb[88:128]).digest()
+    if geom_hash not in (calc_geom_new, calc_geom_old):
         raise ValueError("Header geometry hash (geomHash) corrupted")
 
     salt = hb[56:72]

@@ -31,6 +31,7 @@ object UnlockCode {
     const val START = "008"
 }
 
+private const val KEYSTORE_TEXT = "Keystore unavailable. Restart the device."
 private const val FAIL_TEXT = "Failed to open vault"
 
 @Composable
@@ -106,6 +107,7 @@ fun UnlockScreen(
                     UnlockOutcome.InvalidPhrase -> { statusCode = UnlockCode.INVALID_PHRASE; onDiag(UnlockCode.INVALID_PHRASE, "UNLOCK_INVALID_PHRASE"); clearInputs(); failureText = FAIL_TEXT }
                     UnlockOutcome.CorruptContainer -> { statusCode = UnlockCode.CORRUPT; onDiag(UnlockCode.CORRUPT, "UNLOCK_CORRUPT_CONTAINER"); clearInputs(); failureText = FAIL_TEXT }
                     UnlockOutcome.AlreadyWiped -> { statusCode = UnlockCode.ALREADY_WIPED; onDiag(UnlockCode.ALREADY_WIPED, "UNLOCK_ALREADY_WIPED"); clearInputs(); failureText = FAIL_TEXT }
+                    UnlockOutcome.KeystoreUnavailable -> { statusCode = UnlockCode.EXCEPTION; onDiag(UnlockCode.EXCEPTION, "UNLOCK_EXCEPTION"); clearInputs(); failureText = KEYSTORE_TEXT }
                     UnlockOutcome.DuressTriggered -> {
                         statusCode = UnlockCode.DURESS; onDiag(UnlockCode.DURESS, "UNLOCK_DURESS"); clearInputs()
                         val done = CompletableDeferred<Unit>()
@@ -157,7 +159,8 @@ fun ScreenPinLockOverlay(
     onUnlocked: () -> Unit,
     onCryptoLock: () -> Unit
 ) {
-    LaunchedEffect(verifier) { if (!verifier.isConfigured()) onUnlocked() }
+    // P0-7: PIN not configured (or verifier wiped after 10 failures) — crypto-lock instead of passing through.
+    LaunchedEffect(verifier) { if (!verifier.isConfigured()) onCryptoLock() }
     BackHandler { }
     val digits = remember { listOf('1', '2', '3', '4', '5', '6', '7', '8', '9') }
     val pinBuf = remember { SecureKeyBuffer(6) }

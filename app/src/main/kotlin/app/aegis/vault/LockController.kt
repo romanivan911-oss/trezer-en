@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface LockState { object CryptoLocked : LockState; object ScreenLocked : LockState; object Unlocked : LockState }
-enum class LockReason { Manual, CountdownExpired, ProcessDeath, Restart, Idle, Background, ScreenOff }
+enum class LockReason { Manual, CountdownExpired, ProcessDeath, Restart, Idle, Background, ScreenOff, UsbAttached }
 fun interface ProcessKiller { fun killProcess(pid: Int) }
 
 class LockController(
@@ -48,6 +48,7 @@ class LockController(
 
     fun currentState(): LockState = if (lockingInProgress) LockState.CryptoLocked else state
     fun lastLockReason(): LockReason? = lastReason
+    fun isForegroundNow(): Boolean = isForeground
     fun activeSession(): VaultSession? = session
 
     fun applyVaultSettings(s: VaultSettings) {
@@ -96,7 +97,7 @@ class LockController(
     fun onWipeCompleted() = lockNow(LockReason.Manual)
     fun cryptoLock() = lockNow(LockReason.Manual)
     fun lockNow(reason: LockReason) {
-        DiagnosticLog.event(when (reason) { LockReason.CountdownExpired, LockReason.Idle -> DiagnosticLog.Event.LOCK_TIMEOUT; LockReason.Background, LockReason.ScreenOff -> DiagnosticLog.Event.LOCK_BACKGROUND; else -> DiagnosticLog.Event.LOCK_MANUAL })
+        DiagnosticLog.event(when (reason) { LockReason.CountdownExpired, LockReason.Idle -> DiagnosticLog.Event.LOCK_TIMEOUT; LockReason.Background, LockReason.ScreenOff -> DiagnosticLog.Event.LOCK_BACKGROUND; LockReason.UsbAttached -> DiagnosticLog.Event.LOCK_USB; else -> DiagnosticLog.Event.LOCK_MANUAL })
         isCopyInProgress = false; lastReason = reason
         val active = session; session = null; active?.close(); onWipePinVerifier()
         val closer = ioCloser; ioCloser = null; runCatching { closer?.close() }

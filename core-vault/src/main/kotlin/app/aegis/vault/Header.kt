@@ -77,7 +77,8 @@ data class Header(
         fun calculateGeomHash(header: ByteArray): ByteArray {
             require(header.size >= Constants.HEADER) { "Header must be at least ${Constants.HEADER} bytes" }
             
-            val prefix = header.copyOfRange(0, 24)
+            // P0-5: createdSeq (bytes 16..24) is outside the geometry — changing it must not break opening.
+            val prefix = header.copyOfRange(0, 16)
             val suffix = header.copyOfRange(88, 128)
             
             val combined = prefix + suffix

@@ -58,12 +58,13 @@ fun SecuritySettingsScreen(
         when (mode) {
             1 -> PinChangeFlow(
                 onVerifyOldPin = onVerifyOldPin,
-                onSaveNewPin = { newPin ->
-                    val ok = onSaveNewPin(newPin)
-                    if (ok) { statusMsg = "6-digit PIN updated"; mode = 0 }
-                    ok
-                },
-                onCancel = { mode = 0 }
+                onSaveNewPin = onSaveNewPin,
+                onCancel = { mode = 0 },
+                // P0-6: the PIN change flow reports its result to the caller.
+                onResult = { ok ->
+                    statusMsg = if (ok) "6-digit PIN updated" else "PIN not changed"
+                    mode = 0
+                }
             )
             2 -> PhraseChangeFlow(
                 onCommitNewPhrase = { cur, next ->
@@ -102,6 +103,15 @@ fun SecuritySettingsScreen(
                         fontSize = 13.sp, lineHeight = 18.sp, color = Color.White,
                         modifier = Modifier.padding(14.dp)
                     )
+                }
+
+                // P1-6: USB-guard toggle, ON by default
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Lock when USB data is attached", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Data mode (MTP / ADB): the session locks as soon as the app goes to background", fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    }
+                    Switch(checked = vaultSettings.usbGuard, onCheckedChange = { onUpdateVaultSettings(vaultSettings.copy(usbGuard = it)) })
                 }
 
                 Button(
@@ -229,7 +239,8 @@ fun SecuritySettingsScreen(
 private fun PinChangeFlow(
     onVerifyOldPin: (CharArray) -> Boolean,
     onSaveNewPin: (CharArray) -> Boolean,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    onResult: (Boolean) -> Unit = {}
 ) {
     var step by remember { mutableStateOf(if (AppScreenLockHolder.getOrCreate().isConfigured()) 0 else 1) }
     val digits = remember { listOf('1', '2', '3', '4', '5', '6', '7', '8', '9', '0') }
@@ -271,10 +282,11 @@ private fun PinChangeFlow(
                     val expected = firstNewPin
                     val match = expected != null && entered.contentEquals(expected)
                     if (match) {
-                        onSaveNewPin(entered)
+                        val saved = onSaveNewPin(entered)
                         entered.fill('\u0000')
                         firstNewPin?.fill('\u0000')
                         firstNewPin = null
+                        onResult(saved)
                     } else {
                         entered.fill('\u0000')
                         firstNewPin?.fill('\u0000')

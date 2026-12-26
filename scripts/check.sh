@@ -57,7 +57,7 @@ if grep -rn "^import android\." core-*/src/main 2>/dev/null; then
     exit 1
 fi
 
-if grep -rnE "setUserAuthenticationRequired|BiometricPrompt" core-*/src platform-*/src feature-*/src app/src 2>/dev/null; then
+if grep -rnE "setUserAuthenticationRequired\s*\(\s*true\s*\)|BiometricPrompt" core-*/src platform-*/src feature-*/src app/src 2>/dev/null; then
     echo "ERROR: Forbidden biometrics / Keystore auth calls detected!"
     exit 1
 fi

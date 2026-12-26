@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var llmClient: LlmIpcClient
     private lateinit var lockController: LockController
     private var screenOffReceiver: BroadcastReceiver? = null
+    private var usbGuardMonitor: UsbGuardMonitor? = null
+    @Volatile private var pendingUsbLock = false
     override fun onCreate(savedInstanceState: Bundle?) {
         DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_CREATE); super.onCreate(savedInstanceState)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -60,6 +62,13 @@ class MainActivity : ComponentActivity() {
         lockController = pair.first
         llmClient = pair.second
         screenOffReceiver = lockController.registerScreenOffReceiver(this)
+        // P1-6: USB data mode. If the app is in the foreground we do not flash the UI —
+        // we defer the lock until the app goes to background (onStop).
+        usbGuardMonitor = UsbGuardMonitor(applicationContext) {
+            if (!AppLockHolder.vaultSettings.usbGuard) return@UsbGuardMonitor
+            if (lockController.isForegroundNow()) pendingUsbLock = true
+            else lockController.lockNow(LockReason.UsbAttached)
+        }.also { it.start() }
         val storage = MultiVaultStorage(noBackupFilesDir, keyProvider = AndroidKeystorePoolKeyProvider()).apply {
             onDuressWipe = {
                 DiagnosticLog.wipeAll()
@@ -90,7 +99,11 @@ class MainActivity : ComponentActivity() {
     override fun onStart() { DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_START); super.onStart(); lockController.onStart(SystemClock.elapsedRealtime()) }
     override fun onResume() { DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_RESUME); super.onResume() }
     override fun onPause() { DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_PAUSE); super.onPause() }
-    override fun onStop() { DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_STOP); super.onStop(); lockController.onStop(SystemClock.elapsedRealtime()) }
+    override fun onStop() {
+        DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_STOP); super.onStop()
+        lockController.onStop(SystemClock.elapsedRealtime())
+        if (pendingUsbLock) { pendingUsbLock = false; lockController.lockNow(LockReason.UsbAttached) }
+    }
     override fun onSaveInstanceState(outState: Bundle) { /* do not save state in system Bundle */ }
     override fun onDestroy() {
         DiagnosticLog.event(DiagnosticLog.Event.ACTIVITY_DESTROY)
@@ -175,7 +188,20 @@ private fun AegisRootScaffold(
             onMultiUnlocked = { s, file, io, openedSeq, st ->
                 if (!st) storage.recordSeqForFile(file, openedSeq)
                 staleBanner = st; activeVaultFile = file; activeIo = io; AppLockHolder.activeVaultFile = file; AppLockHolder.activeIo = io
-                val loaded = s.readSettings(); vaultSettings = loaded; AppLockHolder.vaultSettings = loaded; lockController.applyVaultSettings(loaded); if (loaded.pinCode.length == 6) { val pc = loaded.pinCode.toCharArray(); try { AppScreenLockHolder.getOrCreate().setPin(pc) } finally { pc.fill('\u0000') } }
+                val loaded = s.readSettings(); vaultSettings = loaded; AppLockHolder.vaultSettings = loaded; lockController.applyVaultSettings(loaded)
+                // P0-1: settings hold only salt + Argon2id tag; the legacy plaintext pinCode is migrated once.
+                val pinVerifier = AppScreenLockHolder.getOrCreate()
+                if (loaded.pinVerifier.isNotEmpty()) {
+                    pinVerifier.restoreVerifier(loaded.pinVerifier)
+                } else if (loaded.legacyPinCode.length == 6) {
+                    val pc = loaded.legacyPinCode.toCharArray()
+                    val migrated = try { pinVerifier.setPin(pc) } finally { pc.fill('\u0000') }
+                    if (migrated) {
+                        val upd = loaded.copy(pinVerifier = pinVerifier.exportVerifier() ?: "", legacyPinCode = "")
+                        vaultSettings = upd; AppLockHolder.vaultSettings = upd
+                        appScope.launch(Dispatchers.IO) { runCatching { s.saveSettings(upd) } }
+                    }
+                }
                 val pr = WhisperPreset.byId(loaded.whisperPresetId); if (WhisperModelStore.isInstalled(ctx, pr)) { whisperEngine.selectPreset(pr); activePreset = pr }
                 lockController.onSessionOpened(s, io, SystemClock.elapsedRealtime()); lockState = lockController.currentState()
             }
@@ -251,7 +277,7 @@ private fun AegisRootScaffold(
                         onSaveNewPin = { newPin ->
                             val ok = AppScreenLockHolder.getOrCreate().setPin(newPin)
                             if (ok) {
-                                val upd = vaultSettings.copy(pinCode = String(newPin))
+                                val upd = vaultSettings.copy(pinVerifier = AppScreenLockHolder.getOrCreate().exportVerifier() ?: "", legacyPinCode = "")
                                 vaultSettings = upd; AppLockHolder.vaultSettings = upd
                                 appScope.launch(Dispatchers.IO) { session.saveSettings(upd) }
                             }
@@ -337,8 +363,9 @@ private fun AegisRootScaffold(
             if (lockState == LockState.ScreenLocked) {
                 val verifier = remember { AppScreenLockHolder.getOrCreate() }
                 if (!verifier.isConfigured()) {
+                    // P0-7: with no PIN configured the screen lock must not pass through — it crypto-locks the vault.
                     LaunchedEffect(Unit) {
-                        lockController.onScreenPinVerified(SystemClock.elapsedRealtime())
+                        lockController.cryptoLock()
                         lockState = lockController.currentState()
                     }
                 } else {
