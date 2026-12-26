@@ -25,8 +25,13 @@ jobs:
         with:
           packages: "platforms;android-35 build-tools;35.0.0 cmake;3.22.1 ndk;27.0.12077973"
 
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Install Python dependencies for cross-platform tests
-        run: python3 -m pip install --upgrade pip && pip3 install argon2-cffi pynacl
+        run: python -m pip install --upgrade pip && pip install argon2-cffi pynacl
 
       - name: Run unit tests
         run: |
