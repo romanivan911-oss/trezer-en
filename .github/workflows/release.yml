@@ -38,6 +38,16 @@ jobs:
           chmod +x gradlew
           ./gradlew testDebugUnitTest --stacktrace
 
+      - name: Print failed test details
+        if: failure()
+        run: |
+          python -c "import glob, xml.etree.ElementTree as ET
+          for p in glob.glob('**/build/test-results/**/*.xml', recursive=True):
+              t = open(p, encoding='utf-8', errors='replace').read()
+              if '<failure' in t or '<error' in t:
+                  print('=== ' + p + ' ===')
+                  print(t[:3000])"
+
       - name: Build release APK
         run: ./gradlew assembleRelease
 
