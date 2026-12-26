@@ -21,7 +21,7 @@ jobs:
           java-version: 17
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Run unit tests
         run: |
@@ -37,11 +37,27 @@ jobs:
           [ -f scripts/check-ascii.sh ] && chmod +x scripts/check-ascii.sh || true
           ./scripts/check.sh app/build/outputs/apk/release/app-release-unsigned.apk
 
+      - name: Sign APK if secrets provided or keep unsigned for manual signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+            "$APKSIGNER" sign --ks release.keystore --ks-pass "pass:$KEYSTORE_PASSWORD" --ks-key-alias "$KEY_ALIAS" --key-pass "pass:$KEY_PASSWORD" --out "TREZER-EN-v1.0.1-signed.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+            rm -f release.keystore
+          else
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "TREZER-EN-v1.0.1-signed.apk"
+          fi
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          path: TREZER-EN-v1.0.1-signed.apk
 
   build-decryptor-win:
     runs-on: windows-latest
@@ -91,4 +107,5 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          draft: true
           files: release-dist/*
