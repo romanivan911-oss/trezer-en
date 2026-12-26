@@ -14,7 +14,7 @@ object GemmaNativeEngine : LlmBackend {
 
     init {
         libraryLoaded = runCatching {
-            System.loadLibrary("gemma")
+            System.loadLibrary("whisper_jni")
             true
         }.getOrDefault(false)
     }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(aegis_gemma LANGUAGES C CXX)
+project(trezer_whisper_jni LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,17 +18,17 @@ set(WHISPER_BUILD_SERVER   OFF CACHE BOOL   "" FORCE)
 
 add_subdirectory(whisper whisper_build)
 
-add_library(gemma SHARED
+add_library(whisper_jni SHARED
         gemma_jni.cpp
         whisper_jni.cpp
 )
 
-target_include_directories(gemma PRIVATE whisper/include whisper/ggml/include)
-target_compile_options(gemma PRIVATE
+target_include_directories(whisper_jni PRIVATE whisper/include whisper/ggml/include)
+target_compile_options(whisper_jni PRIVATE
         -O3 -DNDEBUG -fvisibility=hidden -ffunction-sections -fdata-sections)
-target_link_options(gemma PRIVATE
+target_link_options(whisper_jni PRIVATE
         -static-libstdc++ -Wl,--gc-sections)
 
-target_link_libraries(gemma
+target_link_libraries(whisper_jni
         whisper
         log)
