@@ -1,4 +1,4 @@
-# TREZER EN (v1.0.0-en · Pool v3)
+# TREZER EN (v1.0.1-en · Pool v3)
 
 **TREZER** is an autonomous, 100% offline cryptographic vault for Android (notes, documents, tables, and offline speech-to-text powered by `whisper.cpp`) built around a **static pool of indistinguishable storage slots**, a steganographic header envelope, FIFO ring rotation without occupancy oracles, instant zero-trace duress erasure, and an isolated custom keyboard.
 

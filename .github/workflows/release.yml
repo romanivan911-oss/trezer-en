@@ -3,7 +3,7 @@ name: Release Build & Checksums
 on:
   push:
     tags:
-      - 'v*'
+      - 'en-v*'
 
 permissions:
   contents: write
