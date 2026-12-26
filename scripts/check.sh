@@ -21,6 +21,9 @@ fi
 
 if [ "${1:-}" != "" ] && [ -f "$1" ]; then
     AAPT_BIN=$(command -v aapt 2>/dev/null || true)
+    if [ -z "$AAPT_BIN" ] && [ -n "${ANDROID_HOME:-}" ] && [ -d "$ANDROID_HOME/build-tools" ]; then
+        AAPT_BIN=$(find "$ANDROID_HOME/build-tools" -name "aapt.exe" -o -name "aapt" 2>/dev/null | sort -V | tail -n 1 || true)
+    fi
     if [ -z "$AAPT_BIN" ] && [ -f "local.properties" ]; then
         SDK_DIR=$(grep "^sdk.dir=" local.properties | cut -d'=' -f2- | tr -d '\r' | sed 's|\\\\|/|g' | sed 's|\\:|:|g')
         if [ -n "$SDK_DIR" ] && [ -d "$SDK_DIR/build-tools" ]; then
