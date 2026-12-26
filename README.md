@@ -1,6 +1,4 @@
-# TREZER EN (v1.0.1-en · Pool v3)
-
-[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F66%20clean-brightgreen)](https://www.virustotal.com/gui/file/9221c7960d8c7fefc415f925e5d644d5c4dd66c0c78d6c9a1a72b44fe39bcbca) [![Exodus Trackers](https://img.shields.io/badge/Trackers-0%2F432%20(Exodus%20DB)-brightgreen)](https://reports.exodus-privacy.eu.org/en)
+# TREZER EN (v1.0.0-en · Pool v3)
 
 **TREZER** is an autonomous, 100% offline cryptographic vault for Android (notes, documents, tables, and offline speech-to-text powered by `whisper.cpp`) built around a **static pool of indistinguishable storage slots**, a steganographic header envelope, FIFO ring rotation without occupancy oracles, instant zero-trace duress erasure, and an isolated custom keyboard.
 
@@ -9,6 +7,8 @@
 > **Not compatible with the Russian build:** TREZER EN uses a different 4,096-word English wordlist, a separate Android package ID, and a distinct signing key. Containers and passphrases from the EN build cannot be opened by the Russian build (`ru-v1.1.1`) and vice versa.
 
 ---
+
+> **Positioning.** TREZER EN is a prototype of a secure notebook for an ordinary Android smartphone, built for the threats of coercion and against forensic toolkits of the Cellebrite class and similar.
 
 ## Key Architectural Properties
 
@@ -48,13 +48,13 @@
 
 ## Installation & Verification
 
-Download `TREZER-EN-v1.0.1-signed.apk` and `SHA256SUMS.txt` from the [`en-v1.0.1` release](https://github.com/romanivan911-oss/trezer-en/releases/tag/en-v1.0.1).
+Download `TREZER-EN-v1.0.0-signed.apk` and `SHA256SUMS.txt` from the [`en-v1.0.0` release](../../releases/tag/en-v1.0.0).
 
 Verify checksums and APK permissions:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
-aapt2 dump permissions TREZER-EN-v1.0.1-signed.apk
+aapt2 dump permissions TREZER-EN-v1.0.0-signed.apk
 ```
 
 The only declared permission in the release APK is `android.permission.RECORD_AUDIO` (no `INTERNET`).
@@ -62,14 +62,8 @@ The only declared permission in the release APK is `android.permission.RECORD_AU
 ## Building from Source
 
 ```bash
-git clone --recursive https://github.com/romanivan911-oss/trezer-en.git
-cd trezer-en
-# in an existing clone:
-# git submodule update --init --recursive
 ./gradlew testDebugUnitTest assembleRelease
 ```
-
-`whisper.cpp` is included as a git submodule (`platform-llm/src/main/cpp/whisper`); `--recursive` (or `git submodule update --init --recursive`) is required, otherwise the native build fails.
 
 Sign the unsigned release APK with `apksigner` using your own keystore.
 
@@ -87,6 +81,6 @@ Networks, warnings and details: [DONATE.md](DONATE.md).
 
 Copyright © 2026 **URSco**.
 
-* TREZER source code is licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)** (see [LICENSE](LICENSE)).
+* TREZER source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)** (see [LICENSE](LICENSE)).
 * Embedded `whisper.cpp` and `ggml` components are licensed under the **MIT License** (see [NOTICE](NOTICE)).
 * For commercial licensing inquiries (use in proprietary products without GPL obligations): **ursco@inbox.ru**.

@@ -9,6 +9,9 @@ Offline encrypted vault for notes, tables, and voice with an indistinguishable p
 ## Full Description
 **TREZER EN** is a 100% offline cryptographic vault for confidential notes, Markdown tables, documents, and voice dictation on Android. The app has **no Internet permission**, zero trackers, and no cloud sync—all data and speech recognition stay strictly on your device.
 
+### Why It Exists
+TREZER EN is a prototype of a secure notebook for an ordinary Android smartphone, built for the threats of coercion and against forensic toolkits of the Cellebrite class and similar.
+
 ### Static Storage Pool & Cryptography
 * **Static Storage Pool (`N × 256 MiB`):** On first launch, TREZER EN allocates a fixed pool of files (`3`, `5`, or `8` slots of `256 MiB`; `5` slots = `1.25 GiB` by default) filled with `CSPRNG` cryptographic noise. File count and file sizes never change over the lifetime of the installation.
 * **Steganographic Header Envelope (`XChaCha20-Poly1305`):** Plaintext magic bytes and unkeyed checksums are completely absent from disk—occupied, empty, and wiped slots are byte-for-byte indistinguishable from random noise. The envelope key is protected by Android Keystore, and every commit rotates all pool headers and aligns timestamps.
