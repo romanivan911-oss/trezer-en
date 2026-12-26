@@ -1,0 +1,94 @@
+name: Release Build & Checksums
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Run unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease
+
+      - name: Verify APK architectural invariants
+        run: |
+          chmod +x scripts/check.sh scripts/check-wordlist.sh
+          [ -f scripts/check-ascii.sh ] && chmod +x scripts/check-ascii.sh || true
+          ./scripts/check.sh app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+
+  build-decryptor-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Build standalone TrezerDecryptor.exe
+        run: |
+          python -m pip install --upgrade pip
+          pip install argon2-cffi pynacl pyinstaller
+          pyinstaller --onefile --windowed --name TrezerDecryptor docs/decryptor_gui.py
+
+      - name: Upload Windows decryptor
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-decryptor
+          path: dist/TrezerDecryptor.exe
+
+  publish-release:
+    needs: [build-android, build-decryptor-win]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-dist
+          merge-multiple: true
+
+      - name: Copy decryptor script and wordlist
+        run: |
+          cp docs/decryptor.py release-dist/
+          cp core-crypto/src/main/resources/wordlist_*.txt release-dist/
+          git archive --format=zip --prefix="${{ github.event.repository.name }}-${{ github.ref_name }}/" HEAD -o "release-dist/${{ github.event.repository.name }}-${{ github.ref_name }}-source.zip"
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          chmod +x scripts/release_sums.sh
+          ./scripts/release_sums.sh release-dist
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-dist/*
