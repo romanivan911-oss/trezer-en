@@ -47,6 +47,18 @@ fun TransferScreen(
                 else -> ImportTab(source, names, state, { names = source.listNames() }, onExternalPickerOpen, onUserActivity)
             }
         }
+        if (state.busy) {
+            val (done, total) = state.progress ?: (0 to 1)
+            val fraction = if (total > 0) (done.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    val label = buildString { append("Processing: $done of $total"); state.currentFile?.let { append(" · $it") } }
+                    Text(label, color = TrezerColors.TextCaption, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = { state.cancelTransfer() }) { Text("Cancel") }
+                }
+            }
+        }
         state.error?.let { Text(it, color = TrezerColors.ErrorRed, fontSize = 13.sp) }
         state.status?.let { Text(it, color = TrezerColors.TextPrimary, fontSize = 13.sp) }
     }

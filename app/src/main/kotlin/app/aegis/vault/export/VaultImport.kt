@@ -60,6 +60,8 @@ object VaultImport {
 
     fun importMany(
         context: Context, uris: List<Uri>, existingNames: List<String>,
+        isCancelled: () -> Boolean = { false },
+        onProgress: (Int, Int, String) -> Unit = { _, _, _ -> },
         writeBatch: (List<Pair<String, ByteArray>>) -> CommitOutcome
     ): Result<List<String>> {
         if (uris.isEmpty()) return Result.failure(IllegalArgumentException("No files selected"))
@@ -68,8 +70,10 @@ object VaultImport {
         val batch = mutableListOf<Pair<String, ByteArray>>()
         var sumBytes = 0L
         try {
-            for (uri in uris) {
+            for ((idx, uri) in uris.withIndex()) {
+                if (isCancelled()) return Result.failure(java.util.concurrent.CancellationException("Operation cancelled"))
                 val srcName = displayName(context, uri)
+                onProgress(idx, uris.size, srcName)
                 val bytes = readLimited(context, uri, MAX_BYTES)
                 sumBytes += bytes.size
                 if (sumBytes > TOTAL_MAX_BYTES) {
@@ -82,6 +86,8 @@ object VaultImport {
                 taken.add(target)
                 batch.add(target to bytes)
             }
+            if (isCancelled()) return Result.failure(java.util.concurrent.CancellationException("Operation cancelled"))
+            onProgress(uris.size, uris.size, "")
             val outcome = writeBatch(batch)
             if (!outcome.isOk) return Result.failure(IllegalStateException(outcome.message()))
             return Result.success(batch.map { it.first })
