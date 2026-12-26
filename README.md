@@ -48,13 +48,13 @@
 
 ## Installation & Verification
 
-Download `TREZER-EN-v1.0.0-signed.apk` and `SHA256SUMS.txt` from the [`en-v1.0.0` release](../../releases/tag/en-v1.0.0).
+Download `TREZER-EN-v1.0.1-signed.apk` and `SHA256SUMS.txt` from the [`en-v1.0.1` release](../../releases/tag/en-v1.0.1).
 
 Verify checksums and APK permissions:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
-aapt2 dump permissions TREZER-EN-v1.0.0-signed.apk
+aapt2 dump permissions TREZER-EN-v1.0.1-signed.apk
 ```
 
 The only declared permission in the release APK is `android.permission.RECORD_AUDIO` (no `INTERNET`).
